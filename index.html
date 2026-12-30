@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wesnoth 2 — hayran yapımı</title>
+<meta name="description" content="Tarayıcıda oynanan, sıra tabanlı 3D fantastik strateji oyunu. Hayran yapımı.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 3h24v14c0 7-6 11-12 13C10 28 4 24 4 17z' fill='%23264a86' stroke='%23e9c46a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sahne"></canvas>
+<div id="hava"></div>
+<div id="etiketler"></div>
+<div id="ipucu" hidden></div>
+
+<header id="ust" hidden>
+  <button id="d-menu">Menü</button>
+  <div class="bilgi" title="Tur"><i class="sancak"></i><b id="u-tur"></b></div>
+  <div class="bilgi" title="Altın ve tur başına gelir"><i>🪙</i><b id="u-altin"></b><span id="u-gelir"></span></div>
+  <div class="bilgi" title="Köyler"><i>🏠</i><b id="u-koy"></b></div>
+  <div class="bilgi" title="Birlik sayısı ve bakım gideri (köy sayın kadarı bedava)"><i>⚔️</i><b id="u-birlik"></b><span id="u-bakim"></span></div>
+  <div class="bilgi" id="u-hava"></div>
+  <div class="bilgi hedef" id="u-hedef"></div>
+  <div class="bosluk"></div>
+  <button id="d-hiz" title="Canlandırma hızı">×1</button>
+  <button id="d-ses" title="Ses">🔊</button>
+  <button id="d-ansiklopedi" title="Birim ansiklopedisi">📖</button>
+  <button id="d-yardim" title="Nasıl oynanır">?</button>
+</header>
+
+<aside id="yan" hidden>
+  <div class="cerceve"><canvas id="harita" width="264" height="196" title="Tıkla: oraya git"></canvas></div>
+  <div id="saat"></div>
+  <div id="arazi"></div>
+  <div id="birim"></div>
+  <div id="dugmeler">
+    <button id="d-guc" class="guc" title="P"></button>
+    <button id="d-asker" title="R">Asker Topla</button>
+    <button id="d-tehdit" title="T: düşmanların gelecek tur vurabileceği yerler">Tehdit</button>
+    <button id="d-geri" title="U">Geri Al</button>
+    <button id="d-sonraki" title="N">Sıradaki Birim</button>
+    <button id="d-bitir" class="ana" title="Boşluk">Turu Bitir</button>
+  </div>
+</aside>
+
+<div id="oyuncular" hidden></div>
+<div id="gunluk"></div>
+<input id="sohbet" maxlength="160" placeholder="Herkese yaz, Enter ile gönder" autocomplete="off" hidden>
+<div id="afis"></div>
+<div id="diyalog" hidden><img id="diyalog-resim" alt=""><div class="metin"><h3 id="diyalog-ad"></h3><p id="diyalog-yazi"></p><small>Devam etmek için tıkla ya da Boşluk'a bas</small></div></div>
+
+<main id="anamenu" hidden>
+  <canvas id="parsomen"></canvas>
+  <div id="logo"></div>
+  <nav id="menu-dugmeleri" class="levha"></nav>
+  <section id="ogut" class="levha"><p id="ogut-yazi"></p><div><button id="ogut-geri">Önceki</button><button id="ogut-ileri">Sonraki</button></div></section>
+</main>
+
+<div id="egitim" class="levha" hidden></div>
+<div id="editor" hidden></div>
+<div id="oda" hidden></div>
+<div id="perde" hidden><div id="pencere" class="levha" role="dialog" aria-modal="true"></div></div>
+<div id="yukleme"><h1>Wesnoth 2</h1><p id="yukleme-yazi">Ordular toplanıyor…</p></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 1/3. İlk açılış biraz sürebilir.";</script>
+<script src="models-1.js"></script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 2/3. İlk açılış biraz sürebilir.";</script>
+<script src="models-2.js"></script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 3/3. İlk açılış biraz sürebilir.";</script>
+<script src="models-3.js"></script>
+<script>document.getElementById("yukleme-yazi").textContent = "Ordular toplanıyor…";</script>
+<script src="figures.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="vfx.js"></script>
+<script src="view.js"></script>
+<script src="campaign.js"></script>
+<script src="menu.js"></script>
+<script src="net.js"></script>
+<script src="tutorial.js"></script>
+<script src="editor.js"></script>
+<script src="room.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

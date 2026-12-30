@@ -1,0 +1,6 @@
+* -text
+*.blend binary
+*.glb binary
+*.png binary
+models-*.js linguist-generated
+lib/* linguist-vendored
