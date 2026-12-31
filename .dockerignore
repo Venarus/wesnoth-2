@@ -1,0 +1,10 @@
+*
+!index.html
+!style.css
+!*.js
+!lib
+!dil
+!topluluk
+!muzik
+!ses
+!sunucu/docker/Caddyfile

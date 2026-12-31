@@ -1,0 +1,35 @@
+{
+	admin off
+}
+
+# DOMAIN gerçek bir alan adıysa Caddy sertifikayı kendisi alır ve yeniler; http istekleri https'e döner.
+{$DOMAIN:localhost} {
+	root * /srv
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Oyun dosyaları her açılışta sorulur ama değişmediyse yeniden inmez; ses ve müzik bir hafta saklanır.
+	@kalici path /muzik/* /ses/* /lib/*
+	@taze not path /muzik/* /ses/* /lib/*
+	header @kalici Cache-Control "public, max-age=604800"
+	header @taze Cache-Control "no-cache"
+
+	# Oda mesajları: birbirine doğrudan ulaşamayan oyuncular buradan konuşur.
+	handle /mqtt {
+		reverse_proxy aktarma:9001
+	}
+	handle {
+		file_server {
+			precompressed gzip
+		}
+	}
+}
+
+# Yalnız kabın içinden sorulur: sağlık denetimi.
+:8081 {
+	respond "ok"
+}

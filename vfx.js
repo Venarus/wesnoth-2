@@ -58,7 +58,8 @@
     const system = systems[smoke ? "smoke" : "glow"];
     const { position, aVelocity, aLife, aTone } = system.attributes;
     color.set(tone);
-    for (let k = 0; k < count; k++) {
+    const total = window.VFX.budget >= 1 ? count : count * window.VFX.budget + Math.random();
+    for (let k = 0; k < Math.floor(total); k++) {
       const i = system.next;
       system.next = (i + 1) % MAX;
       system.low = Math.min(system.low, i);
@@ -96,7 +97,7 @@
   const glowMaterial = (tone, opacity = 1) => new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 
   const ARC = new THREE.RingGeometry(0.45, 1, 40, 1, 0, Math.PI * 0.95);
-  function slash(at, facing, tone = 0xffffff, size = 0.85, tilt = 0.5) {
+  function slash(at, facing, tone = 0xffffff, size = 0.85, tilt = 0.5, flip = false) {
     const material = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       uniforms: { uK: { value: 0 }, uTone: { value: new THREE.Color(tone) } },
@@ -106,7 +107,7 @@
     const mesh = new THREE.Mesh(ARC, material);
     mesh.position.copy(at);
     mesh.rotation.set(-Math.PI / 2 + tilt, facing + Math.PI, -0.1, "YXZ");
-    mesh.scale.setScalar(size);
+    mesh.scale.set(flip ? -size : size, size, size);
     brief(mesh, 0.26, (k) => { material.uniforms.uK.value = k; });
   }
 
@@ -118,6 +119,14 @@
       mesh.scale.setScalar(0.15 + size * Math.sqrt(k));
       mesh.material.opacity = 0.9 * (1 - k) ** 1.5;
     });
+  }
+
+  /** Yere inen ağır darbe: yayılan halka, sıçrayan toprak ve toz. */
+  function quake(foot, size = 1) {
+    const at = foot.clone().setY(foot.y + 0.07);
+    ring(at, 0xd8b88a, 1.5 * size, 0.4);
+    emit({ at, count: Math.round(16 * size), radius: 0.25, spread: 1.7 * size, push: new THREE.Vector3(0, 1.6, 0), life: 0.6, size: [0.09, 0.05], tone: 0x5a4630, gain: 0.9, lift: -6, smoke: true });
+    emit({ at, count: Math.round(14 * size), radius: 0.3, spread: 1.2 * size, life: 1.0, size: [0.28, 0.8], tone: 0x8a7a62, gain: 0.4, lift: 0.25, smoke: true });
   }
 
   function beam(at, tone, seconds = 0.7, width = 0.4) {
@@ -175,6 +184,24 @@
     });
   }
 
+  /** Yere serilen örümcek ağı: hedefi ayağından yakalar. */
+  function webbing(at, seconds = 1.4) {
+    const group = new THREE.Group();
+    const strand = new THREE.LineBasicMaterial({ color: 0xf2f8fc, transparent: true });
+    const line = (points) => group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), strand));
+    const rise = (r, a) => 0.05 + Math.max(0, 0.5 - r) * 0.9 * (0.6 + 0.4 * Math.sin(a * 3));
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6;
+      line(Array.from({ length: 7 }, (_, j) => new THREE.Vector3(Math.cos(a) * j * 0.13, rise(j * 0.13, a), Math.sin(a) * j * 0.13)));
+    }
+    for (const r of [0.2, 0.36, 0.52, 0.68]) line(Array.from({ length: 25 }, (_, k) => new THREE.Vector3(Math.cos(k * Math.PI / 12) * r * (k % 2 ? 0.94 : 1), rise(r, k * Math.PI / 12), Math.sin(k * Math.PI / 12) * r * (k % 2 ? 0.94 : 1))));
+    group.position.copy(at);
+    brief(group, seconds, (k) => {
+      group.scale.setScalar(0.3 + 0.7 * Math.min(1, k * 7));
+      strand.opacity = 1 - Math.max(0, k - 0.65) / 0.35;
+    });
+  }
+
   function lightning(from, to, tone) {
     const points = [];
     for (let i = 0; i <= 12; i++) {
@@ -190,7 +217,7 @@
 
   const TONES = {
     fireball: 0xff7a22, firearrow: 0xff7a22, breath: 0xff6a18, holy: 0xffefb0, frost: 0x7fd0ff, shadow: 0x9a4dff, vine: 0x7fe04a, gun: 0xffd890,
-    arrow: 0xe8dcc0, spear: 0xe8dcc0, knife: 0xdfe8f2,
+    gaze: 0xb4d44a, boulder: 0xb8ab94, net: 0xc9b083, arrow: 0xe8dcc0, spear: 0xe8dcc0, knife: 0xdfe8f2, shuriken: 0x9fe86a, foxfire: 0x7fd4ff, web: 0xe8f2fa,
   };
   const TYPE_TONES = { blade: 0xf4f8ff, pierce: 0xfff0cf, impact: 0xffd59a, fire: 0xff7a22, cold: 0x8fd6ff, arcane: 0xe7b6ff };
   const toneOf = (weapon) => TONES[weapon.anim] || TYPE_TONES[weapon.type];
@@ -210,6 +237,17 @@
       emit({ at, count: 2, spread: 0.2, life: 0.8, size: [0.26, 0.55], tone: 0x160a26, gain: 0.6, smoke: true });
     } else if (kind === "holy") {
       emit({ at, count: 4, spread: 0.3, life: 0.6, size: [0.24, 0.01], tone: 0xffe9a0, lift: 0.4 });
+    } else if (kind === "foxfire") {
+      emit({ at, count: 3, spread: 0.3, life: 0.5, size: [0.30, 0.03], tone: 0x4fb8ff, gain: 1.0, lift: 0.9 });
+      emit({ at, count: 1, spread: 0.15, life: 0.6, size: [0.12, 0.01], tone: 0xe8fbff, gain: 1.2, lift: 0.7 });
+    } else if (kind === "web") {
+      emit({ at, count: 3, spread: 0.35, life: 0.8, size: [0.07, 0.02], tone: 0xe8f2fa, gain: 0.9, lift: -0.6 });
+    } else if (kind === "shuriken") {
+      emit({ at, count: 1, spread: 0.08, life: 0.4, size: [0.10, 0.02], tone: 0x86e04a, gain: 0.7, lift: -0.2 });
+    } else if (kind === "gaze") {
+      emit({ at, count: 3, spread: 0.3, life: 0.6, size: [0.22, 0.02], tone: 0xc8e06a, lift: 0.2 });
+    } else if (kind === "boulder") {
+      emit({ at, count: 1, spread: 0.15, life: 0.6, size: [0.12, 0.3], tone: 0x9a9082, gain: 0.3, smoke: true });
     } else if (kind === "vine") {
       emit({ at, count: 3, spread: 0.4, life: 0.6, size: [0.14, 0.03], tone: 0x86e04a, lift: -1.2 });
     }
@@ -235,6 +273,13 @@
     } else if (kind === "vine") {
       vines(foot);
       emit({ at: foot, count: 16, spread: 1.0, life: 0.8, size: [0.13, 0.04], tone: 0x86e04a, lift: -1.5 });
+    } else if (kind === "foxfire") {
+      ring(foot.clone().setY(foot.y + 0.1), 0x7fd4ff, 1.1);
+      emit({ at, count: strong ? 36 : 22, push: back, spread: 1.7, life: 0.7, size: [0.36, 0.02], tone: 0x4fb8ff, lift: 1.4 });
+      emit({ at, count: 12, spread: 2.2, life: 0.9, size: [0.06, 0.01], tone: 0xe8fbff, gain: 1.6, lift: 0.4 });
+    } else if (kind === "web") {
+      webbing(foot);
+      emit({ at, count: 18, spread: 1.5, life: 0.9, size: [0.08, 0.02], tone: 0xe8f2fa, gain: 1.1, lift: -1.4 });
     } else if (weapon.type === "fire") {
       ring(foot.clone().setY(foot.y + 0.1), 0xff8a30, 1.1);
       emit({ at, count: strong ? 40 : 24, push: back, spread: 1.9, life: 0.6, size: [0.42, 0.03], tone: 0xff6a1a, lift: 1.3 });
@@ -305,5 +350,5 @@
     }
   }
 
-  window.VFX = { init, update, emit, flash, slash, ring, beam, spikes, vines, lightning, trail, impact, muzzle, drain, heal, poison, toneOf };
+  window.VFX = { budget: 1, init, update, emit, flash, slash, ring, quake, beam, spikes, vines, lightning, trail, impact, muzzle, drain, heal, poison, toneOf };
 })();

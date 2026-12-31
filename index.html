@@ -2,10 +2,10 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wesnoth 2 — hayran yapımı</title>
 <meta name="description" content="Tarayıcıda oynanan, sıra tabanlı 3D fantastik strateji oyunu. Hayran yapımı.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 3h24v14c0 7-6 11-12 13C10 28 4 24 4 17z' fill='%23264a86' stroke='%23e9c46a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 3h24v14c0 7-6 11-12 13C10 28 4 24 4 17z' fill='%238a2416' stroke='%232a1a0e' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,19 +15,19 @@
 <div id="ipucu" hidden></div>
 
 <header id="ust" hidden>
-  <button id="d-menu">Menü</button>
-  <div class="bilgi" title="Tur"><i class="sancak"></i><b id="u-tur"></b></div>
-  <div class="bilgi" title="Altın ve tur başına gelir"><i>🪙</i><b id="u-altin"></b><span id="u-gelir"></span></div>
-  <div class="bilgi" title="Köyler"><i>🏠</i><b id="u-koy"></b></div>
-  <div class="bilgi" title="Birlik sayısı ve bakım gideri (köy sayın kadarı bedava)"><i>⚔️</i><b id="u-birlik"></b><span id="u-bakim"></span></div>
-  <div class="bilgi" id="u-hava"></div>
-  <div class="bilgi hedef" id="u-hedef"></div>
+  <button id="d-menu" title="Menü" data-ikon="menu"><span>Menü</span></button>
+  <div class="bilgi" id="u-ordu"></div>
+  <div class="bilgi" title="Altın ve tur başına gelir"><i data-ikon="altin"></i><b id="u-altin"></b><span id="u-gelir"></span></div>
+  <div class="bilgi" title="Köyler"><i data-ikon="koy"></i><b id="u-koy"></b></div>
+  <div class="bilgi" title="Birlik sayısı ve bakım gideri (köy sayın kadarı bedava)"><i data-ikon="birlik"></i><b id="u-birlik"></b><span id="u-bakim"></span></div>
   <div class="bosluk"></div>
+  <div class="bilgi" id="u-hava"></div>
   <button id="d-hiz" title="Canlandırma hızı">×1</button>
-  <button id="d-ses" title="Ses">🔊</button>
-  <button id="d-ansiklopedi" title="Birim ansiklopedisi">📖</button>
-  <button id="d-yardim" title="Nasıl oynanır">?</button>
+  <button id="d-ses" title="Ses"></button>
+  <button id="d-ansiklopedi" title="Birim ansiklopedisi" data-ikon="kitap"></button>
+  <button id="d-yardim" title="Nasıl oynanır" data-ikon="soru"></button>
 </header>
+<div id="solust"><div id="u-hedef" hidden></div><div id="oyuncular" hidden></div></div>
 
 <aside id="yan" hidden>
   <div class="cerceve"><canvas id="harita" width="264" height="196" title="Tıkla: oraya git"></canvas></div>
@@ -36,15 +36,19 @@
   <div id="birim"></div>
   <div id="dugmeler">
     <button id="d-guc" class="guc" title="P"></button>
+    <button id="d-buyu" class="buyu" hidden></button>
     <button id="d-asker" title="R">Asker Topla</button>
-    <button id="d-tehdit" title="T: düşmanların gelecek tur vurabileceği yerler">Tehdit</button>
+    <button id="d-sonraki" title="N">Sıradaki</button>
     <button id="d-geri" title="U">Geri Al</button>
-    <button id="d-sonraki" title="N">Sıradaki Birim</button>
-    <button id="d-bitir" class="ana" title="Boşluk">Turu Bitir</button>
+    <button id="d-plan" title="B">Planla</button>
+    <button id="d-tehdit" title="T">Tehdit</button>
+    <button id="d-bitir" class="ana" title="Boşluk"></button>
   </div>
 </aside>
 
-<div id="oyuncular" hidden></div>
+<div id="plan" class="levha" hidden><b>Planlama</b><span id="plan-yazi"></span><button id="plan-geri">Son Hamleyi Sil</button><button id="plan-birak">Vazgeç</button><button id="plan-uygula" class="ana">Uygula</button></div>
+<div id="tekrar" class="levha" hidden></div>
+<div id="odul"></div>
 <div id="gunluk"></div>
 <input id="sohbet" maxlength="160" placeholder="Herkese yaz, Enter ile gönder" autocomplete="off" hidden>
 <div id="afis"></div>
@@ -52,11 +56,16 @@
 
 <main id="anamenu" hidden>
   <canvas id="parsomen"></canvas>
-  <div id="logo"></div>
-  <nav id="menu-dugmeleri" class="levha"></nav>
-  <section id="ogut" class="levha"><p id="ogut-yazi"></p><div><button id="ogut-geri">Önceki</button><button id="ogut-ileri">Sonraki</button></div></section>
+  <div id="menu-sayfa">
+    <div id="logo"></div>
+    <nav id="menu-dugmeleri"></nav>
+    <nav id="menu-alt"></nav>
+  </div>
+  <div id="guncelleme" hidden></div>
+  <section id="ogut"><p id="ogut-yazi"></p><i id="ogut-kim"></i><div><button id="ogut-geri">Önceki</button><button id="ogut-ileri">Sonraki</button><span id="surum"></span></div></section>
 </main>
 
+<div id="baglam" role="menu" hidden></div>
 <div id="egitim" class="levha" hidden></div>
 <div id="editor" hidden></div>
 <div id="oda" hidden></div>
@@ -65,25 +74,57 @@
 
 <script src="lib/three.min.js"></script>
 <script src="lib/peerjs.min.js"></script>
-<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 1/3. İlk açılış biraz sürebilir.";</script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 1/4. İlk açılış biraz sürebilir.";</script>
 <script src="models-1.js"></script>
-<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 2/3. İlk açılış biraz sürebilir.";</script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 2/4. İlk açılış biraz sürebilir.";</script>
 <script src="models-2.js"></script>
-<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 3/3. İlk açılış biraz sürebilir.";</script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 3/4. İlk açılış biraz sürebilir.";</script>
 <script src="models-3.js"></script>
+<script>document.getElementById("yukleme-yazi").textContent = "Karakterler iniyor… 4/4. İlk açılış biraz sürebilir.";</script>
+<script src="models-4.js"></script>
 <script>document.getElementById("yukleme-yazi").textContent = "Ordular toplanıyor…";</script>
+<script src="textures.js"></script>
+<script src="ikon.js"></script>
 <script src="figures.js"></script>
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="saha.js"></script>
+<script src="ai.js"></script>
+<script src="sesler.js"></script>
 <script src="sound.js"></script>
+<script src="music.js"></script>
 <script src="vfx.js"></script>
+<script src="kopru.js"></script>
+<script src="world.js"></script>
+<script src="izler.js"></script>
+<script src="motion.js"></script>
 <script src="view.js"></script>
 <script src="campaign.js"></script>
+<script src="campaign2.js"></script>
 <script src="menu.js"></script>
+<script src="sagtik.js"></script>
+<script src="kahraman.js"></script>
+<script src="ordum.js"></script>
+<script src="oyunlar.js"></script>
+<script src="zindan.js"></script>
+<script src="fetih.js"></script>
+<script src="gunluk.js"></script>
+<script src="ayar.js"></script>
 <script src="net.js"></script>
+<script src="aktarma.js"></script>
 <script src="tutorial.js"></script>
 <script src="editor.js"></script>
 <script src="room.js"></script>
+<script src="lobby.js"></script>
+<script src="sirali.js"></script>
+<script src="topluluk/icerik.js"></script>
+<script src="community.js"></script>
+<script src="replay.js"></script>
+<script src="stats.js"></script>
+<script src="awards.js"></script>
+<script src="guncelle.js"></script>
+<script src="dil/en.js"></script>
+<script src="dil.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

@@ -342,25 +342,15 @@
     g.fillRect(0, 0, w, h);
   }
 
-  const sword = (flip) => `<g transform="translate(310 120) scale(${flip} 1) rotate(38)">
-    <path d="M-7 -148 L0 -168 L7 -148 L7 62 L-7 62Z" fill="url(#celik)" stroke="#1a1d22" stroke-width="2.5"/><path d="M0 -150V60" stroke="#6c7480" stroke-width="2"/>
-    <path d="M-34 60H34V72H-34Z" fill="url(#altin)" stroke="#3a2506" stroke-width="2"/><path d="M-6 72H6V108H-6Z" fill="#4a2c14" stroke="#1d1006" stroke-width="2"/><circle cy="115" r="10" fill="url(#altin)" stroke="#3a2506" stroke-width="2"/></g>`;
-
-  const LOGO = `<svg viewBox="0 0 620 262" role="img" aria-label="Wesnoth 2">
-    <defs>
-      <linearGradient id="altin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".45" stop-color="#e0ad42"/><stop offset=".55" stop-color="#a8701c"/><stop offset="1" stop-color="#f0cb70"/></linearGradient>
-      <linearGradient id="celik" x1="0" x2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset=".5" stop-color="#aab4c0"/><stop offset="1" stop-color="#717c8a"/></linearGradient>
-      <linearGradient id="kalkan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#31507e"/><stop offset="1" stop-color="#0c1830"/></linearGradient>
-      <filter id="golge" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-opacity=".75"/></filter>
-    </defs>
-    <g filter="url(#golge)">${sword(1)}${sword(-1)}
-      <path d="M310 14C340 32 376 34 402 28C406 122 384 196 310 240C236 196 214 122 218 28C244 34 280 32 310 14Z" fill="url(#kalkan)" stroke="url(#altin)" stroke-width="9"/>
-      <path d="M310 46C330 58 352 60 370 57C370 122 354 172 310 203C266 172 250 122 250 57C268 60 290 58 310 46Z" fill="url(#altin)" stroke="#3a2506" stroke-width="2"/>
-      <path d="M310 70L323 108L363 108L331 131L343 170L310 146L277 170L289 131L257 108L297 108Z" fill="#17305a" stroke="#0a1428" stroke-width="2"/></g>
-    <g filter="url(#golge)" text-anchor="middle" font-family="Palatino Linotype, Palatino, Georgia, serif" font-weight="700">
-      <text x="310" y="163" font-size="92" letter-spacing="5" fill="url(#altin)" stroke="#241404" stroke-width="7" paint-order="stroke">WESNOTH 2</text>
-      <text x="310" y="196" font-size="21" letter-spacing="6" fill="#f3dca2" stroke="#241404" stroke-width="5" paint-order="stroke">ÜÇ SANCAK</text></g>
-  </svg>`;
+  // Çapraz kılıçların önünde armalı kalkan; düz renk, elle çizilmiş çizgi.
+  const sword = (flip) => `<g transform="translate(152 66) scale(${flip} 1) rotate(42)">
+    <path d="M-5.500-78L0-90L5.500-78V44H-5.500Z" fill="#aab6c6"/><path d="M0-90L5.500-78V44H0Z" fill="#7f8da1"/>
+    <path d="M-21 44H21V51H-21Z" fill="#c1913f"/><path d="M-4 51H4V73H-4Z" fill="#5c3a1d"/><circle cy="78" r="6.500" fill="#c1913f"/></g>`;
+  const logo = () => `<svg viewBox="0 0 304 176" role="img" aria-label="Wesnoth 2">${sword(1)}${sword(-1)}
+    <g transform="translate(97 6) scale(1.1)"><path d="M50 2C62 9 78 12 94 11C97 52 86 82 50 98C14 82 3 52 6 11C22 12 38 9 50 2Z" fill="#c1913f"/>
+      <path d="M50 10C62 16 75 18.500 87 18.500C88 52 79 76 50 90C21 76 12 52 13 18.500C25 18.500 38 16 50 10Z" fill="#1d4377"/>
+      <path transform="translate(23 17) scale(.54)" fill="#f1e2b8" fill-rule="evenodd" d="${window.Icon.CRESTS.human}"/></g>
+    <text x="152" y="160" text-anchor="middle" font-family="Grenze, Palatino, Georgia, serif" font-weight="500" font-size="62" fill="#f4f1e6" stroke="#0c1228" stroke-width="9" stroke-linejoin="round" paint-order="stroke">Wesnoth 2</text></svg>`;
 
   const TIPS = [
     ["Düşman nadir bir araziden senden çok yararlanıyorsa, orayı sen tut. Kullanmasan bile onu mahrum bırakırsın.", "Taktik Defteri"],
@@ -377,11 +367,87 @@
     ["Yağmurda ejder ateşi zayıflar. Bazen en iyi komutan havadır.", "Kertenkele Kâhini"],
   ];
 
+  const stage = { turn: 0, fight: 0, busy: false };
   window.Menu = {
-    TIPS,
+    TIPS, scene: null,
+    /** Gökyüzü şeridi: günün altı dilimi ve yer altı. day: dilimin sırası, mağarada -1. */
+    sky(day) {
+      const [top, low, x, y, disc, hill] = [
+        ["#41558f", "#f0a878", 172, 38, "#ffd9a0", "#2c2c3a"], ["#4d90d0", "#bfe0f0", 196, 18, "#fff4c4", "#2f5233"], ["#3f86cc", "#a5d3ee", 232, 15, "#fff8d8", "#2f5a34"],
+        ["#50407a", "#ea7f48", 262, 38, "#ffb45e", "#2b2433"], ["#0b1434", "#2c3c74", 206, 17, "#e9eefc", "#080d1e"], ["#070d25", "#1a2857", 246, 22, "#dfe6fa", "#050a18"],
+      ][day] || ["#17131d", "#33293c", 0, 0, "", "#0b090f"];
+      const stars = day < 4 ? "" : [[150, 12], [172, 30], [188, 8], [226, 34], [268, 10], [282, 28], [130, 26], [110, 9]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1" fill="#cfd9f5"/>`).join("");
+      const body = !disc ? '<path d="M176 52L186 26L194 52ZM202 52L208 34L215 52ZM246 0L253 24L260 0ZM270 0L275 15L280 0Z" fill="#54456a"/>' : `${day < 4 ? `<circle cx="${x}" cy="${y}" r="17" fill="${disc}" opacity=".28"/>` : ""}<circle cx="${x}" cy="${y}" r="9.500" fill="${disc}"/>${day < 4 ? "" : `<circle cx="${x + 4}" cy="${y - 3}" r="8" fill="${top}"/>`}`;
+      return `<svg viewBox="0 0 290 52" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="gok" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+        <path d="M0 0H290V52H0Z" fill="url(#gok)"/>${stars}${body}<path d="M0 44C40 36 70 41 104 45C140 49 168 40 204 42C238 44 262 38 290 41V52H0Z" fill="${hill}"/></svg>`;
+    },
+    /** Menünün arkasına gerçek bir savaş alanı kurar. Düşük grafikte parşömen harita kalır. */
+    async enliven() {
+      const [E, V] = [window.Engine, window.View];
+      const menu = document.getElementById("anamenu");
+      const turn = ++stage.turn;
+      await new Promise((done) => setTimeout(done, 700));
+      if (turn !== stage.turn || menu.hidden || document.hidden || V.info().level === "dusuk") return;
+      const factions = Object.keys(E.FACTIONS);
+      const a = factions[Math.floor(Math.random() * factions.length)];
+      const b = factions.filter((f) => f !== a)[Math.floor(Math.random() * (factions.length - 1))];
+      const maps = Object.keys(E.MAPS);
+      const state = E.newGame({ map: { id: maps[Math.floor(Math.random() * maps.length)] }, relics: false, firstTurn: 1 + Math.floor(Math.random() * 5), sides: [{ faction: a, controller: "ai" }, { faction: b, controller: "ai" }] });
+      // Haritanın ortasına yakın, düz ve geniş bir yer: iki sıra karşı karşıya.
+      const middle = E.id(Math.floor(E.W / 2), Math.floor(E.H / 2));
+      const room = (h) => E.HEXES.filter((n) => E.distance(n, h) <= 3 && "gfhrauyv".includes(E.MAP[n])).length;
+      const centre = E.HEXES.filter((h) => E.distance(h, middle) <= 7).sort((x, y) => room(y) - room(x))[0];
+      const line = (side, step) => {
+        const pool = Object.keys(E.FACTIONS[side ? b : a].recruits);
+        const spots = E.HEXES.filter((h) => E.distance(h, centre) <= 4 && Math.abs(E.col(h) - E.col(centre) - step) <= 1 && !E.unitAt(state, h)).sort((x, y) => E.distance(x, centre) - E.distance(y, centre)).slice(0, 7);
+        spots.forEach((h, i) => {
+          const base = pool[(i * 3 + side) % pool.length];
+          const type = i % 3 === 0 ? E.TYPES[base].adv[0] || base : base;
+          if (E.MOVETYPE[E.TYPES[type].move].move[E.TERRAIN[E.MAP[h]].as][0] < 99) E.createUnit(state, type, side, h);
+        });
+      };
+      line(0, -1);
+      line(1, 2);
+      stage.fight = 0;
+      window.Menu.scene = state;
+      V.buildWorld(state);
+      V.setOverlay([]);
+      V.stage = true;
+      Object.assign(V.cam, { wantYaw: 0.25, yaw: 0.25, wantPitch: 0.42, pitch: 0.42, wantDist: 9.5, dist: 9.5 });
+      V.focus(centre, true);
+      V.paused = false;
+      window.dispatchEvent(new Event("resize"));
+      menu.classList.add("canli");
+    },
+    /** Menü kapanınca sahne dağılır. */
+    rest() {
+      stage.turn += 1;
+      window.Menu.scene = null;
+      window.View.stage = false;
+      document.getElementById("anamenu").classList.remove("canli");
+      window.dispatchEvent(new Event("resize"));
+    },
+    drift(dt) {
+      const [E, V] = [window.Engine, window.View];
+      const state = window.Menu.scene;
+      if (!state) return;
+      V.cam.wantYaw += dt * 0.035;
+      stage.fight += dt;
+      if (stage.fight < 3.2 || stage.busy) return;
+      stage.fight = 0;
+      const pairs = state.units.filter((u) => u.side === 0 && !u.leader).flatMap((u) => state.units.filter((f) => f.side === 1 && !f.leader && E.distance(u.hex, f.hex) <= 3).map((f) => [u, f]));
+      if (!pairs.length) return;
+      const [u, f] = pairs[Math.floor(Math.random() * pairs.length)].sort(() => Math.random() - 0.5);
+      const near = E.distance(u.hex, f.hex) === 1;
+      const weapon = u.attacks.find((w) => (w.range === "melee") === near) || (near ? u.attacks[0] : null);
+      if (!weapon) return;
+      stage.busy = true;
+      const strikes = Array.from({ length: Math.min(3, weapon.num) }, () => ({ by: u.id, on: f.id, hit: Math.random() < 0.55, dmg: 6, hp: f.hp, myHp: u.hp, weapon }));
+      V.playAttack({ attacker: u.id, defender: f.id, strikes, dead: null }).catch(() => {}).finally(() => { stage.busy = false; });
+    },
     draw() {
       drawParchment(document.getElementById("parsomen"));
-      document.getElementById("logo").innerHTML = LOGO;
+      document.getElementById("logo").innerHTML = logo();
     },
   };
 })();

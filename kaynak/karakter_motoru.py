@@ -2,6 +2,7 @@
 # yumusak agirliklarla baglanir; silah ve zirh ayrintilari sert parca olarak eklenir.
 # Olculer metre, karakter -Y yonune bakar.
 import base64
+import gzip
 import json
 import math
 import random
@@ -10,21 +11,21 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 # ad: (renk, metal, puruz, isima, taraf rengi, yuzey dokusu)
-# doku: 0 duz, 1 kumas, 2 deri, 3 zincir zirh, 4 plaka, 5 ten, 6 kil, 7 pul, 8 kabuk, 9 kemik/tas, 10 tuy
+# doku: 0 duz, 1 kumas, 2 deri, 3 zincir zirh, 4 plaka, 5 ten, 6 kil, 7 pul, 8 kabuk, 9 kemik/tas, 10 tuy, 11 kapitone, 12 percinli, 13 islemeli kumas, 14 pullu zirh, 15 islemeli plaka
 MATS = {
-    "Team": ("#ffffff", 0, .85, 0, 1, 1), "TeamMetal": ("#ffffff", .55, .45, 0, 1, 4), "skin": ("#c98f6b", 0, .55, 0, 0, 5),
-    "skin_dark": ("#8a5a3c", 0, .55, 0, 0, 5), "elfskin": ("#e0b592", 0, .5, 0, 0, 5), "orcskin": ("#5d7238", 0, .55, 0, 0, 5),
+    "Team": ("#b3aea4", 0, .88, 0, 1, 13), "TeamPlain": ("#a8a39a", 0, .9, 0, 1, 1), "TeamDark": ("#6b675f", 0, .9, 0, 1, 1), "TeamMetal": ("#c9c4bb", .6, .42, 0, 1, 4), "skin": ("#c4906e", 0, .55, 0, 0, 5),
+    "skin_dark": ("#8a5a3c", 0, .55, 0, 0, 5), "elfskin": ("#e0b592", 0, .5, 0, 0, 5), "orcskin": ("#5a6638", 0, .58, 0, 0, 5), "orcdark": ("#4a5238", 0, .6, 0, 0, 5), "fairskin": ("#d9ae90", 0, .5, 0, 0, 5),
     "goblinskin": ("#7f8c3c", 0, .55, 0, 0, 5), "trollskin": ("#56685a", 0, .75, 0, 0, 9), "deadskin": ("#7e8a6c", 0, .7, 0, 0, 5),
     "ghoulskin": ("#8b7d74", 0, .7, 0, 0, 5), "merskin": ("#4b8d87", 0, .35, 0, 0, 5), "nagaskin": ("#6d8f4a", 0, .4, 0, 0, 7),
     "nagabelly": ("#c9bd84", 0, .45, 0, 0, 7), "nagablue": ("#3f7f86", 0, .4, 0, 0, 7), "nagasand": ("#a08446", 0, .4, 0, 0, 7), "nagadark": ("#4a5a63", 0, .4, 0, 0, 7),
     "stone": ("#7d7870", 0, .9, 0, 0, 9), "leaf3": ("#b8742a", 0, .85, 0, 0, 10), "leaf4": ("#8f3f1d", 0, .85, 0, 0, 10), "lip": ("#a5604d", 0, .45, 0, 0, 5), "eyewhite": ("#ded6c8", 0, .15, 0, 0, 0),
     "iris": ("#3d2a18", 0, .1, 0, 0, 0), "pupil": ("#050404", 0, .1, 0, 0, 0), "eyered": ("#ff4a16", 0, .3, 1.6, 0, 0),
     "eyeblue": ("#66d4ff", 0, .3, 2.2, 0, 0), "eyegreen": ("#8dff4e", 0, .3, 2.0, 0, 0), "eyegold": ("#ffb52a", 0, .2, .8, 0, 0),
-    "steel": ("#a9b0b8", .85, .34, 0, 0, 4), "darksteel": ("#4b5058", .8, .42, 0, 0, 4), "blacksteel": ("#26272c", .75, .4, 0, 0, 4),
-    "gold": ("#d9a237", .9, .3, 0, 0, 4), "bronze": ("#9a6a35", .8, .42, 0, 0, 4), "rust": ("#6e4a35", .45, .75, 0, 0, 4),
-    "mail": ("#7d848c", .7, .5, 0, 0, 3), "darkmail": ("#44484f", .65, .55, 0, 0, 3), "gambeson": ("#8a7a5c", 0, .95, 0, 0, 1),
-    "linen": ("#c4b592", 0, .95, 0, 0, 1), "brown": ("#5a4028", 0, .95, 0, 0, 1), "greencloth": ("#40562c", 0, .95, 0, 0, 1),
-    "leafcloth": ("#4f7434", 0, .9, 0, 0, 1), "darkcloth": ("#23212a", 0, .95, 0, 0, 1), "purple": ("#3a2550", 0, .85, 0, 0, 1),
+    "steel": ("#9aa0a6", .9, .36, 0, 0, 4), "brightsteel": ("#c3c8cc", .92, .26, 0, 0, 15), "darksteel": ("#53565c", .85, .44, 0, 0, 4), "blacksteel": ("#2b2c31", .8, .42, 0, 0, 15), "bluesteel": ("#5c6d80", .9, .33, 0, 0, 15), "silver": ("#d6d8d4", .95, .24, 0, 0, 15), "scalemail": ("#8d9196", .85, .4, 0, 0, 14), "bronzescale": ("#96703c", .85, .4, 0, 0, 14), "goldscale": ("#c2963c", .9, .34, 0, 0, 14), "darkscale": ("#4a4d54", .8, .45, 0, 0, 14), "greenscale": ("#56713f", .6, .42, 0, 0, 14), "brigandine": ("#5b3a26", .05, .7, 0, 0, 12), "darkbrigandine": ("#2e2a2c", .05, .7, 0, 0, 12), "TeamBrig": ("#8f8a81", 0, .8, 0, 1, 12),
+    "gold": ("#c99a3c", .95, .3, 0, 0, 4), "bronze": ("#8f6636", .88, .4, 0, 0, 15), "copper": ("#a0593a", .88, .4, 0, 0, 4), "rust": ("#6e4a35", .45, .75, 0, 0, 4),
+    "mail": ("#7d848c", .7, .5, 0, 0, 3), "darkmail": ("#44484f", .65, .55, 0, 0, 3), "gambeson": ("#8b7c60", 0, .95, 0, 0, 11), "darkgambeson": ("#4c4238", 0, .95, 0, 0, 11), "TeamGambeson": ("#9b958a", 0, .95, 0, 1, 11),
+    "linen": ("#c4b592", 0, .95, 0, 0, 1), "brown": ("#5a4028", 0, .95, 0, 0, 1), "greencloth": ("#434f2e", 0, .95, 0, 0, 1), "redcloth": ("#6e2320", 0, .92, 0, 0, 1), "bluecloth": ("#2c3e5a", 0, .92, 0, 0, 1), "greycloth": ("#6a665f", 0, .95, 0, 0, 1), "gildcloth": ("#a67c33", .25, .6, 0, 0, 13), "velvet": ("#4a1d2e", 0, .8, 0, 0, 13), "pearlcloth": ("#cfc8b8", 0, .85, 0, 0, 13),
+    "leafcloth": ("#4c6336", 0, .9, 0, 0, 13), "mosscloth": ("#5f6c3c", 0, .92, 0, 0, 1), "darkcloth": ("#23212a", 0, .95, 0, 0, 1), "blackcloth": ("#141217", 0, .9, 0, 0, 13), "stealth": ("#2a3038", 0, .92, 0, 0, 1), "purple": ("#3b2a4c", 0, .85, 0, 0, 13),
     "rag": ("#4c4234", 0, 1, 0, 0, 1), "sandcloth": ("#cdb27e", 0, .95, 0, 0, 1), "whitecloth": ("#ddd6c6", 0, .92, 0, 0, 1),
     "leather": ("#6b4224", 0, .62, 0, 0, 2), "leather_dark": ("#36241a", 0, .6, 0, 0, 2), "wood": ("#77502d", 0, .8, 0, 0, 8),
     "wood_dark": ("#46301e", 0, .8, 0, 0, 8), "bark": ("#59432e", 0, .95, 0, 0, 8), "leaf": ("#4b7a2c", 0, .85, 0, 0, 10),
@@ -33,7 +34,7 @@ MATS = {
     "red": ("#8f3a17", 0, .6, 0, 0, 6), "bone": ("#d9ccab", 0, .6, 0, 0, 9), "bone_old": ("#a3946f", 0, .75, 0, 0, 9),
     "string": ("#e8dfc8", 0, .7, 0, 0, 0), "crystal": ("#ffb347", 0, .1, 2.4, 0, 0), "gem": ("#4fd8ff", 0, .1, 2.2, 0, 0),
     "greenfire": ("#86ff4f", 0, .3, 2.6, 0, 0), "ember": ("#ff6a1a", 0, .5, 2.8, 0, 0), "ghost": ("#8fb2ea", 0, .6, .55, 0, 1),
-    "ghost2": ("#5a72c4", 0, .6, .4, 0, 1), "horse": ("#6d4427", 0, .5, 0, 0, 6), "horse_white": ("#d8d2c6", 0, .55, 0, 0, 6),
+    "ghost2": ("#5a72c4", 0, .6, .4, 0, 1), "shade": ("#2a2436", 0, .7, .12, 0, 1), "shade2": ("#4a2a4e", 0, .7, .16, 0, 1), "gildfeather": ("#b98a3a", .1, .6, 0, 0, 10), "drake_black": ("#2e2624", .1, .45, 0, 0, 7), "drake_white": ("#b9b2a0", 0, .45, 0, 0, 7), "wing_blue": ("#4a6f96", 0, .6, .04, 0, 2), "magma_dim": ("#7a2410", 0, .6, .12, 0, 2), "ember_steel": ("#c8562a", .6, .35, .25, 0, 4), "lizard_red": ("#8a4a2a", 0, .4, 0, 0, 7), "lizard_dark": ("#33433e", 0, .4, 0, 0, 7), "lizard_pale": ("#9fb0a0", 0, .4, 0, 0, 7), "feathercloak": ("#3f6a7a", 0, .8, 0, 0, 10), "nagapurple": ("#5a4478", 0, .4, 0, 0, 7), "nagared": ("#8a4030", 0, .4, 0, 0, 7), "nagapale": ("#8fa8ac", 0, .4, 0, 0, 7), "crab_red": ("#8a2f22", .15, .3, 0, 0, 4), "chitin_black": ("#1e1a1c", .25, .28, 0, 0, 4), "ember_silk": ("#c2571e", 0, .8, .02, 0, 13), "basil": ("#5a6b45", 0, .42, 0, 0, 7), "horse": ("#5f4029", 0, .5, 0, 0, 6), "horse_grey": ("#8d8a85", 0, .55, 0, 0, 6), "horse_white": ("#d8d2c6", 0, .55, 0, 0, 6),
     "horse_black": ("#241c1a", 0, .45, 0, 0, 6), "hoof": ("#2a211b", 0, .5, 0, 0, 0), "wolf": ("#5c5a5e", 0, .9, 0, 0, 6),
     "wolf2": ("#98938c", 0, .9, 0, 0, 6), "camel": ("#b98f58", 0, .85, 0, 0, 6), "feather": ("#8c6234", 0, .8, 0, 0, 10),
     "feather2": ("#e4d9bf", 0, .8, 0, 0, 10), "batfur": ("#35262d", 0, .9, 0, 0, 6), "batwing": ("#5b3340", 0, .6, 0, 0, 2),
@@ -54,6 +55,50 @@ MAT_ID = {name: i for i, name in enumerate(MAT_NAMES)}
 MAT_RGB = np.array([hex_linear(MATS[n][0]) for n in MAT_NAMES])
 MAT_FX = np.array([[MATS[n][1], MATS[n][2], min(MATS[n][3] / 3, 1), MATS[n][4]] for n in MAT_NAMES], float)
 MAT_DETAIL = np.array([MATS[n][5] for n in MAT_NAMES])
+
+
+def occlusion(v, n, f, cell):
+    """Butun parcalar birbirini golgeler: yuzey bir izgaraya islenir, onunde ne kadar dolu yer varsa o kadar koyulasir."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    rnd = np.random.default_rng(1)
+    count = np.minimum(np.ceil(area / (cell * cell) * 2.5).astype(int) + 1, 400)
+    pick = np.repeat(np.arange(len(f)), count)
+    r1, r2 = np.sqrt(rnd.random(len(pick))), rnd.random(len(pick))
+    p = a[pick] * (1 - r1)[:, None] + b[pick] * (r1 * (1 - r2))[:, None] + c[pick] * (r1 * r2)[:, None]
+    low = v.min(0) - 14 * cell
+    shape = np.ceil((v.max(0) + 14 * cell - low) / cell).astype(int) + 1
+    grid = np.zeros(shape, np.float32)
+    grid[tuple(((p - low) / cell).round().astype(int).T)] = 1
+    dark = np.zeros(len(v))
+    for sigma, away, share in ((1.1, 1.8, .34), (2.4, 4.0, .36), (5.0, 8.5, .42)):
+        soft = gaussian_filter(grid, sigma, truncate=3)
+        seen = map_coordinates(soft, ((v + n * away * cell - low) / cell).T, order=1)
+        plain = math.exp(-away * away / (2 * sigma * sigma)) / (sigma * 2.5066)
+        dark += share * np.clip((seen - plain) * sigma * 1.9, 0, 1.15)
+    return np.clip(1 - dark, .2, 1)
+
+
+def edge_wear(v, n, f, part):
+    """Disbukey kenarlar 1'e, icbukey yerler -1'e yaklasir: madenin kenari parlar, dikis yeri kararir."""
+    keyed = np.column_stack([np.round(v, 5), part])
+    _, first, back = np.unique(keyed, axis=0, return_index=True, return_inverse=True)
+    back = back.reshape(-1)
+    m = len(first)
+    normal = np.zeros((m, 3))
+    np.add.at(normal, back, n)
+    normal = unit(normal)
+    p = v[first]
+    e = np.sort(np.concatenate([back[f[:, [0, 1]]], back[f[:, [1, 2]]], back[f[:, [2, 0]]]]), 1)
+    e = np.unique(e[e[:, 0] != e[:, 1]], axis=0)
+    d = unit(p[e[:, 1]] - p[e[:, 0]])
+    total, uses = np.zeros(m), np.zeros(m)
+    np.add.at(total, e[:, 0], -(normal[e[:, 0]] * d).sum(1))
+    np.add.at(total, e[:, 1], (normal[e[:, 1]] * d).sum(1))
+    np.add.at(uses, e[:, 0], 1)
+    np.add.at(uses, e[:, 1], 1)
+    return (total / np.maximum(uses, 1))[back]
 
 
 def unit(v):
@@ -100,6 +145,7 @@ class Soft:
 
     def __init__(self, voxel=.016, tris=3000, blend=.03, bump=None):
         self.ops, self.voxel, self.tris, self.blend, self.bump, self.tints = [], voxel, tris, blend, bump, []
+        self.keep = False
 
     def _add(self, kind, data, mat, bone, k, cut, both):
         self.ops.append((kind, data, mat, bone, self.blend if k is None else k, cut))
@@ -153,7 +199,7 @@ class Soft:
             else:
                 h = np.clip(.5 + .5 * (d - di) / k, 0, 1)
                 d = d * (1 - h) + di * h - k * h * (1 - h)
-        if self.bump:
+        if self.bump and d is not None:
             amount, scale = self.bump
             d = d + amount * (noise3(p * scale) + .5 * noise3(p * scale * 2.3, 5) - .75)
         return d
@@ -179,7 +225,7 @@ class Soft:
         origin = np.min(low, 0) - 3 * h
         shape = np.ceil((np.max(high, 0) + 3 * h - origin) / h).astype(int) + 1
         # Once kaba izgara, sonra yalniz yuzeye yakin noktalar: zaman kazandirir.
-        grid = np.stack(np.meshgrid(*(np.arange(n) for n in shape), indexing="ij"), -1)
+        grid = np.stack(np.meshgrid(*(np.arange(n, dtype=np.int16) for n in shape), indexing="ij"), -1)
         coarse = grid[::4, ::4, ::4]
         far = self.field((origin + coarse.reshape(-1, 3) * h)).reshape(coarse.shape[:3])
         near = np.abs(far) < h * 7.5
@@ -458,7 +504,7 @@ class Fig:
     def __init__(self, name, scale=.73):
         self.name, self.scale = name, scale
         self.bind, self.parent, self.aims, self.turns = {}, {}, {}, {}
-        self.softs, self.hards, self.level = [], [], set()
+        self.softs, self.hards, self.level, self.kept = [], [], set(), set()
 
     def bone(self, name, at, parent=None):
         self.bind[name] = np.array(at, float)
@@ -491,6 +537,11 @@ class Fig:
             r, t = self.pose()[bone]
             v, n = (v - t) @ r + self.bind[bone], n @ r
         self.hards.append((v, n, f, mat, bone, weights, tint))
+
+    def keep_hard(self, mesh, mat, bone, tint=None):
+        """Yuz gibi ince parcalar: ayrintili modelde sadelestirilmez."""
+        self.hard(mesh, mat, bone, tint=tint)
+        self.kept.add(id(self.hards[-1][0]))
 
     def body_field(self, p, torso=False):
         d = np.full(len(p), 9.)
@@ -539,6 +590,7 @@ class Fig:
             if tint is not None:
                 rgb = tint(v, rgb)
             chunks.append((v, n, f, mats, rgb, table))
+        self.keep_parts = [i for i, shape in enumerate(self.softs) if shape.keep] + [len(self.softs) + i for i, h in enumerate(self.hards) if id(h[0]) in self.kept]
         v = np.concatenate([c[0] for c in chunks])
         n = np.concatenate([c[1] for c in chunks])
         starts = np.cumsum([0] + [len(c[0]) for c in chunks[:-1]])
@@ -546,15 +598,21 @@ class Fig:
         mats = np.concatenate([c[3] for c in chunks])
         rgb = np.concatenate([c[4] for c in chunks])
         table = np.concatenate([c[5] for c in chunks])
-        # Kuytular koyulasir (ortam golgesi), yuzey hafif lekelenir.
-        ao = np.ones(len(v))
-        if self.softs:
-            for step, share in ((.02, .5), (.05, .32), (.11, .24)):
-                ao -= share * np.clip((step - self.body_field(v + n * step)) / step, 0, 1.4)
-        ao = np.clip(ao, .28, 1)
-        mottled = .86 + .2 * noise3(v * 9) + .1 * noise3(v * 31, 3)
-        glowing = MAT_FX[mats][:, 2:3] > .1
-        rgb = np.where(glowing, rgb, rgb * (ao * mottled)[:, None])
+        # Kuytular koyulasir (ortam golgesi), yuzey hafif lekelenir, kenarlar asinir.
+        part = np.repeat(np.arange(len(chunks)), [len(c[0]) for c in chunks]).astype(float)
+        ao = occlusion(v, unit(n), f, .0135 * max(1.0, np.ptp(v, axis=0).max() / 2.6))
+        mottled = .84 + .22 * noise3(v * 9) + .12 * noise3(v * 31, 3)
+        wear = edge_wear(v, unit(n), f, part)
+        fx = MAT_FX[mats]
+        hard = np.where(fx[:, 0] > .4, 1.0, np.where(np.isin(MAT_DETAIL[mats], (2, 8, 9, 12)), .55, .15))
+        edge = 1 + hard * np.clip(wear * 2.2 - .28, 0, .8) - .4 * hard * np.clip(-wear * 2.2 - .12, 0, .8)
+        glowing = fx[:, 2:3] > .1
+        # Goz aki kapagin golgesinde bogulmaz.
+        ao = np.where(mats == MAT_ID["eyewhite"], np.maximum(ao, .82), ao)
+        mottled = np.where(mats == MAT_ID["eyewhite"], 1, mottled)
+        warm = np.array([1, .93, .88])
+        shade = ao[:, None] ** (1.05 / warm)
+        rgb = np.where(glowing, rgb, np.clip(rgb * shade * (mottled * edge)[:, None], 0, 1))
         if table.shape[1] < 4:
             table = np.column_stack([table, np.zeros((len(table), 4 - table.shape[1]))])
         order = np.argsort(-table, 1)[:, :4]
@@ -567,23 +625,57 @@ def nearest(source, target):
     return cKDTree(source).query(target)[1]
 
 
-def encode(data):
-    """Tarayicinin dogrudan GPU'ya verecegi sikisik diziler."""
+def reorder(f, count):
+    """Ucgenleri komsuluga, koseleri ilk kullanima gore siralar: art arda gelen sayilar birbirine benzer, dosya kuculur."""
+    f = np.asarray(f)
+    edges = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+    owner = np.tile(np.arange(len(f)), 3)
+    key = edges[:, 0].astype(np.int64) * count + edges[:, 1]
+    order = np.argsort(key, kind="stable")
+    key, owner = key[order], owner[order]
+    near = [[] for _ in range(len(f))]
+    for i in np.nonzero(key[1:] == key[:-1])[0]:
+        a, b = int(owner[i]), int(owner[i + 1])
+        near[a].append(b)
+        near[b].append(a)
+    done = np.zeros(len(f), bool)
+    out = []
+    for start in range(len(f)):
+        stack = [] if done[start] else [start]
+        while stack:
+            t = stack.pop()
+            if done[t]:
+                continue
+            done[t] = True
+            out.append(t)
+            stack.extend(n for n in near[t] if not done[n])
+    flat = f[out].ravel()
+    _, first = np.unique(flat, return_index=True)
+    used = flat[np.sort(first)]
+    rank = np.full(count, -1)
+    rank[used] = np.arange(len(used))
+    return rank[f[out]], used
+
+
+def encode(mesh):
+    """Fark kodlu bayt duzlemleri: her nitelik ayri sirada, komsu koseyle arasindaki farkla yazilir (figures.js acar)."""
+    faces, used = reorder(mesh["f"], len(mesh["v"]))
+    data = {k: mesh[k][used] for k in ("v", "n", "rgb", "fx", "detail", "bone", "weight")}
     rgb = np.clip(data["rgb"], 0, 1)
     srgb = np.where(rgb <= .0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - .055)
-    weights = np.round(data["weight"] * 255)
-    weights[:, 0] += 255 - weights.sum(1)
     turn = lambda a: np.column_stack([a[:, 0], a[:, 2], -a[:, 1]])
     position = turn(data["v"])
     span = float(np.abs(position).max())
-    parts = [
-        np.column_stack([np.round(position / span * 32767), np.zeros(len(position))]).astype("<i2"),
-        np.column_stack([np.round(turn(data["n"]) * 127), np.zeros(len(position))]).astype("i1"),
-        np.column_stack([np.round(srgb * 255), data["detail"]]).astype("u1"),
-        np.round(data["fx"] * 255).astype("u1"), data["bone"].astype("u1"), weights.astype("u1"),
-        data["f"].astype("<u2").ravel(),
-    ]
-    return b"".join(p.tobytes() for p in parts), len(position), len(data["f"]), span
+    step = np.diff(np.round(position / span * 8191).astype(np.int32), axis=0, prepend=0)
+    zigzag = (step << 1) ^ (step >> 31)
+    planes = [plane for i in range(3) for plane in (zigzag[:, i] & 255, zigzag[:, i] >> 8)]
+    shade = np.column_stack([np.round(turn(data["n"]) * 63), np.round(srgb * 127), data["detail"], np.round(data["fx"] * 63)]).astype(np.int32)
+    planes += list((np.diff(shade, axis=0, prepend=0) & 255).T)
+    planes += list(data["bone"].astype(np.int32).T) + list(np.round(data["weight"] * 63).astype(np.int32).T)
+    flat = faces.ravel()
+    peak = np.maximum.accumulate(np.concatenate([[-1], flat]))[:-1] + 1
+    planes += [(peak - flat) & 255, (peak - flat) >> 8]
+    return b"".join(np.asarray(p).astype("u1").tobytes() for p in planes), len(used), len(faces), span
 
 
 class Pack:
@@ -596,24 +688,23 @@ class Pack:
         entry = {"lods": [], "scale": scale, "joints": joints or []}
         for mesh in meshes:
             data, verts, tris, span = encode(mesh)
-            while len(self.blob) % 4:
-                self.blob.append(0)
             entry["lods"].append([len(self.blob), verts, tris, round(span, 5)])
             self.blob += data
         self.index[key] = entry
 
-    def write(self, path):
+    def write(self, path, parts=4):
+        """Sikistirir ve barindirma sitelerinin sinirina takilmayacak parcalara boler."""
         head = json.dumps(self.index, separators=(",", ":"))
-        text = base64.b64encode(bytes(self.blob)).decode()
-        parts = 3  # Barindirma siteleri 10-25 MB ustu tek dosyayi almayabilir.
-        size = -(-len(text) // parts)
+        text = base64.b64encode(gzip.compress(bytes(self.blob), 9)).decode()
+        size = -(-len(text) // parts // 4) * 4  # her parca tek basina cozulebilsin diye 4'un kati
         stem = path[:-3] if path.endswith(".js") else path
         for i in range(parts):
-            with open(f"{stem}-{i + 1}.js", "w", encoding="utf-8") as handle:
+            with open(f"{stem}-{i + 1}.js", "w", encoding="utf-8", newline="\n") as handle:
                 if i == 0:
-                    handle.write("// kaynak/karakterler.py tarafindan uretildi\n")
-                    handle.write(f"window.MODEL_INDEX={head};\n")
-                handle.write(f'window.MODEL_DATA{"=" if i == 0 else "+="}"{text[i * size:(i + 1) * size]}";\n')
+                    handle.write("// kaynak/uret.py ve paketle.py tarafindan uretildi\n")
+                    handle.write(f"window.MODEL_INDEX={head};\nwindow.MODEL_DATA=[];\n")
+                handle.write(f'window.MODEL_DATA[{i}]="{text[i * size:(i + 1) * size]}";\n')
+        return len(text)
 
 
 def lower_detail(mesh, share):
@@ -633,6 +724,32 @@ def lower_detail(mesh, share):
     for i in range(3):
         np.add.at(n, f[:, i], cross)
     return {"v": v, "n": unit(n), "f": f, "part": label, **{k: mesh[k][match] for k in ("rgb", "fx", "detail", "bone", "weight")}}
+
+
+def split_parts(mesh, chosen):
+    """Agi, parca numarasina gore ikiye ayirir."""
+    mask = np.isin(mesh["part"], chosen)
+    out = []
+    for want in (mask, ~mask):
+        index = np.cumsum(want) - 1
+        faces = mesh["f"][want[mesh["f"][:, 0]]]
+        out.append({**{k: mesh[k][want] for k in mesh if k != "f"}, "f": index[faces]})
+    return out
+
+
+def join(a, b):
+    return {**{k: np.concatenate([a[k], b[k]]) for k in a if k != "f"}, "f": np.concatenate([a["f"], b["f"] + len(a["v"])])}
+
+
+def thin(mesh, cap, kept):
+    """Ucgen sayisini sinira indirir; korunan parcalara (yuz) dokunmaz."""
+    if len(mesh["f"]) <= cap:
+        return mesh
+    if not kept:
+        return lower_detail(mesh, cap / len(mesh["f"]))
+    face_, rest = split_parts(mesh, kept)
+    room = max(cap - len(face_["f"]), int(cap * .5))
+    return join(face_, lower_detail(rest, room / len(rest["f"])) if len(rest["f"]) > room else rest)
 
 
 def quaternion(r):

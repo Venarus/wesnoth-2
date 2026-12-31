@@ -1,0 +1,63 @@
+# Wesnoth 2'yi kendi sunucunda çalıştırır. Bu dosyadan başka bir şey gerekmez (Docker Compose 2.23.1 ya da yenisi).
+#
+#   1. Alan adını sunucunun IP adresine yönlendir. Alan adın yoksa 203.0.113.7 için 203-0-113-7.sslip.io yazabilirsin.
+#   2. Güvenlik duvarında 80 ve 443 kapılarını aç.
+#   3. Aynı klasörde:   echo "DOMAIN=oyun.alanadin.com" > .env
+#   4. Başlat:          docker compose up -d
+#   Güncelleme:         docker compose pull && docker compose up -d
+#
+# HTTPS şarttır: tarayıcılar odaların şifrelemesine yalnız https sayfalarında izin verir. Sertifika kendiliğinden alınır.
+name: wesnoth2
+
+services:
+  oyun:
+    image: ghcr.io/venarus/wesnoth-2:${SURUM:-latest}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?.env dosyasına DOMAIN=oyun.alanadin.com yaz}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - sertifika:/data
+      - caddy:/config
+    depends_on:
+      - aktarma
+
+  # Mesajları oyuncular arasında taşır. İçeriği göremez (uçtan uca şifreli) ve hiçbir şey saklamaz.
+  aktarma:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    mem_limit: 256m
+    configs:
+      - source: aktarma_ayari
+        target: /mosquitto/config/mosquitto.conf
+      - source: aktarma_izni
+        target: /mosquitto/config/izin.acl
+
+configs:
+  aktarma_ayari:
+    content: |
+      listener 9001
+      protocol websockets
+      max_connections 500
+      allow_anonymous true
+      acl_file /mosquitto/config/izin.acl
+      persistence false
+      retain_available false
+      max_packet_size 65536
+      max_queued_messages 400
+      log_dest stdout
+      log_type error
+      log_type warning
+      log_type notice
+      connection_messages false
+  # Sunucu yalnız bu oyunun konularına açıktır; başkası genel aracı olarak kullanamaz.
+  aktarma_izni:
+    content: |
+      topic readwrite wesnoth2/#
+
+volumes:
+  sertifika:
+  caddy:

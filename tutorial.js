@@ -43,7 +43,8 @@
     async start() {
       Tutorial.stop();
       await Game.enterGame(E.newGame({
-        map: { id: "taskopru" }, difficulty: "kolay", weather: false, relics: false,
+        map: { id: "egitim", name: "Eğitim Alanı", theme: "yaz", w: 25, h: 17, seed: 14, forest: 0.2, rock: 0.16, keep: [0.16, 0.5], villages: [[0.26, 0.36], [0.28, 0.7]], design: [
+          ["nehir", 1.4, [[0.54, -0.05], [0.48, 0.24], [0.5, 0.5]], { deep: 0.3 }], ["orman", 2.0, [[0.3, 0.14], [0.36, 0.2]]], ["tepe", 1.6, [[0.34, 0.8]]], ["yol", 0, ["kale", "orta"]]] }, difficulty: "kolay", weather: false, relics: false,
         sides: [{ faction: "human", controller: "human", gold: 110 }, { faction: "orc", controller: "ai", gold: 24 }],
       }));
       Tutorial.active = true;

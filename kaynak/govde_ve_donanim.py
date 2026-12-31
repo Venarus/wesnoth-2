@@ -7,10 +7,11 @@ READY = {
 
 
 def man(name, s=1.0, b=1.0, m=1.0, leg=1.0, arm=1.0, torso="gambeson", upper=None, fore=None, thigh="brown", shin="leather_dark",
-        boot="leather_dark", skin="skin", belly=0.0, hands=None, scale=.73, tris=3600, pose=None, legs=True, stoop=0, saddle=None, bump=(.0035, 16)):
+        boot="leather_dark", skin="skin", belly=0.0, hands=None, scale=.73, tris=3600, pose=None, legs=True, stoop=0, saddle=None, bump=(.0035, 16), robed=False):
     """Anatomik govde: gogus, karin, sirt, kol ve bacak kaslari ayri hacimlerdir."""
     f = Fig(name, scale)
     f.s, f.b, f.m, f.skin, f.handmat = s, b, m, skin, hands or skin
+    f.robed = robed
     upper, fore = upper or torso, fore or upper or torso
     long = .95 * s * leg
     hz = saddle or long
@@ -51,7 +52,12 @@ def man(name, s=1.0, b=1.0, m=1.0, leg=1.0, arm=1.0, torso="gambeson", upper=Non
     g = f.soft(voxel=.015 * s, tris=tris, blend=.032 * s, bump=bump)
     z = lambda k: hz + k * s
     g.ell((0, 0, z(.33)), (.150 * s * b, .102 * s * w, .19 * s), torso, "chest")
-    g.ell((.078 * s * b, -.066 * s * w, z(.405)), (.080 * s * b, .040 * s * m ** .5, .058 * s), torso, "chest", both=True)
+    # Kumasin altinda kas secilmez: giyimli govdede gogus tek, yumusak bir hacimdir.
+    if torso == skin or not robed:
+        chest_deep = .040 if torso == skin else .031
+        g.ell((.078 * s * b, -.066 * s * w, z(.405)), (.080 * s * b, chest_deep * s * m ** .5, .058 * s), torso, "chest", both=True)
+    if robed == "female":
+        g.ell((.058 * s * b, -.080 * s * w, z(.365)), (.056 * s, .050 * s, .056 * s), torso, "chest", both=True)
     if torso == skin:
         for row in range(3):
             g.ell((.034 * s * b, -.082 * s * w - belly * .1, z(.245 - row * .062)), np.array([.032 * b, .022, .029]) * s, torso, "chest", k=.012 * s, both=True)
@@ -65,8 +71,9 @@ def man(name, s=1.0, b=1.0, m=1.0, leg=1.0, arm=1.0, torso="gambeson", upper=Non
     g.ell(sh, np.array([.067, .068, .075]) * s * m, upper, "armL", both=True)
     g.cap(sh, el, .05 * s * m, .038 * s * m, upper, "armL", both=True)
     mid = sh + (el - sh) * .52
-    g.ell(mid + np.array([0, -.022, .0]) * s, np.array([.036, .036, .07]) * s * m, upper, "armL", both=True, rot=euler(y=-33))
-    g.ell(mid + np.array([.004, .024, .01]) * s, np.array([.034, .032, .075]) * s * m, upper, "armL", both=True, rot=euler(y=-33))
+    if upper == skin or not robed:
+        g.ell(mid + np.array([0, -.022, .0]) * s, np.array([.036, .036, .07]) * s * m, upper, "armL", both=True, rot=euler(y=-33))
+        g.ell(mid + np.array([.004, .024, .01]) * s, np.array([.034, .032, .075]) * s * m, upper, "armL", both=True, rot=euler(y=-33))
     g.cap(el, wr, .042 * s * m, .026 * s, fore, "foreL", both=True)
     g.ell(el + (wr - el) * .28, np.array([.04, .041, .075]) * s * m, fore, "foreL", both=True, rot=euler(y=-30))
     if legs:
@@ -103,7 +110,8 @@ def fist(f, side, grip=(0, -.3, 1), mat=None):
 
 # ------------------------------------------------------------------ yuzler
 
-def face(f, kind="human", skin=None, eyes="iris", hs=1.0, tris=2600, stern=0, scar=False):
+def face(f, kind="human", skin=None, eyes="iris", hs=1.0, tris=2600, stern=0, scar=False, female=False, brows="hair", iris="#4a3420"):
+    hs *= 1.09 if kind in ("human", "elf") else 1.04
     skin, s = skin or f.skin, f.s * hs
     c = f.bind["head"] + np.array([0, -.012, .115]) * s
     f.c, f.hs = c, s
@@ -115,18 +123,20 @@ def face(f, kind="human", skin=None, eyes="iris", hs=1.0, tris=2600, stern=0, sc
     H = "head"
     g.ell(p(0, .022, .035), r(.074 * wide, .094, .082 if not orc else .072), skin, H)
     g.ell(p(0, -.028, -.03), r(.055 * wide, .058, .072), skin, H)
-    jaw = 1.35 if orc else 1.08 if dwarf else .84 if elf else 1
+    jaw = 1.35 if orc else 1.08 if dwarf else .78 if female else .88 if elf else 1
     g.cap(p(.046 * jaw, -.004, -.068), p(.012, -.062 - .008 * orc, -.094), .021 * s * jaw, .02 * s * jaw, skin, H, both=True)
     g.ell(p(0, -.068 - .012 * orc, -.092), r(.021 * jaw, .017, .016), skin, H)
     g.ell(p(.041 * wide, -.056, -.024), r(.021, .019, .014), skin, H, both=True)
-    brow = .0155 if orc else .012 if dwarf else .0088 if elf else .0105
+    brow = .0155 if orc else .012 if dwarf else .0062 if female else .0085 if elf else .0100
     g.cap(p(.011, -.083, .0155 - .004 * stern), p(.047 * wide, -.063, .017), brow * s, brow * .8 * s, skin, H, both=True, k=.012 * s)
     if orc:
         g.cap(p(0, -.088, .004), p(0, -.104, -.024), .012 * s, .019 * s, skin, H, k=.012 * s)
         g.ell(p(.016, -.098, -.029), r(.012, .011, .010), skin, H, k=.008 * s, both=True)
         g.ell(p(0, -.078, -.06), r(.040, .026, .022), skin, H)
     else:
-        nose = 1.45 if dwarf else .82 if elf else 1
+        nose = 1.45 if dwarf else .68 if female else .84 if elf else 1
+        # Yanak eti: elmacik kemigiyle cene arasi cokuk kalmaz.
+        g.ell(p(.034, -.046, -.050), r(.028, .031, .038), skin, H, both=True)
         g.cap(p(0, -.086, .008), p(0, -.107 - .006 * nose, -.032), .0072 * s * nose ** .5, .0105 * s * nose, skin, H, k=.01 * s)
         g.ell(p(.0105 * nose, -.0975, -.0355), r(.0082, .0088, .0072) * nose, skin, H, k=.007 * s, both=True)
         g.ell(p(0, -.076, -.058), r(.030, .016, .017), skin, H)
@@ -137,15 +147,22 @@ def face(f, kind="human", skin=None, eyes="iris", hs=1.0, tris=2600, stern=0, sc
         g.cap(p(.074 * wide, .012, -.008), p(.108 * wide + .02, .05, .055 if elf else .03), .014 * s, .003 * s, skin, H, both=True, k=.008 * s)
     else:
         g.ell(p(.077 * wide, .016, -.004), r(.0085, .019, .030), skin, H, both=True, k=.006 * s)
-    g.tint(p(0, -.094, -.0615), r(.024 * jaw, .02, .0085), "#8f4a3c" if not orc else "#4c4a2c", .6)
-    g.tint(p(.031, -.085, 0), r(.025, .025, .015), "#3a1f16" if not orc else "#23260f", .5, both=True)
-    g.tint(p(.043, -.065, -.032), r(.024, .02, .02), "#c4604a" if kind in ("human", "elf", "dwarf") else "#5a5a2a", .28, both=True)
-    if kind == "human":
-        g.tint(p(0, -.06, -.085), r(.06, .05, .03), "#5a4636", .3)
+    fleshy = kind in ("human", "elf", "dwarf")
+    g.tint(p(0, -.094, -.0615), r(.022 * max(jaw, .9), .02, .0085), "#a14a3f" if female else "#8f4a3c" if fleshy else "#4c4a2c", .75 if female else .55)
+    g.tint(p(.031, -.085, .002), r(.022, .025, .012), "#3a1f16" if fleshy else "#23260f", .42 if female else .3 if fleshy else .5, both=True)
+    g.tint(p(.043, -.060, -.034), r(.026, .024, .022), "#c25f48" if fleshy else "#5a5a2a", .24, both=True)
+    g.tint(p(0, -.112, -.030), r(.016, .014, .012), "#b85a45" if fleshy else "#4c4a2c", .22)
+    if kind == "human" and not female:
+        g.tint(p(0, -.06, -.085), r(.056, .05, .026), "#6b5442", .2)
     if scar:
         g.tint(p(.036, -.07, -.02), r(.005, .03, .035), "#6d2a20", .8)
+    f.iris = iris
     for x in (1, -1):
-        eye(f, p(x * .031, -.0722, .0), .0148 * s, eyes)
+        eye(f, p(x * .031, -.0716, .0), (.0160 if fleshy else .0150) * s, eyes)
+        if fleshy and brows:
+            arch = .0035 if female else 0
+            line = [p(x * a, y, zz) for a, y, zz in ((.0125, -.0950, .0165 - .003 * stern), (.026, -.0945, .0215 + arch), (.041, -.0835, .0205 + arch), (.052, -.0690, .0130))]
+            f.hard(tube(line, np.array([.0036, .0046, .0038, .0012]) * s * (.72 if female else 1.0 if not dwarf else 1.5), 6, flat=.7), brows, H)
         lid = [p(x * a, y, zz) for a, y, zz in ((.0165, -.0815, .003), (.024, -.0878, .0088), (.034, -.0875, .0092), (.0455, -.077, .003))]
         f.hard(tube(lid, [.0022 * s, .0034 * s, .0034 * s, .002 * s], 5), skin, H, tint=lambda v, rgb: rgb * .6)
     if orc:
@@ -156,12 +173,12 @@ def face(f, kind="human", skin=None, eyes="iris", hs=1.0, tris=2600, stern=0, sc
 
 def eye(f, centre, radius, kind):
     if kind == "iris":
-        a = np.radians([1, 9, 10, 24, 26, 50, 80, 120])
-        mesh = lathe([(math.sin(t), math.cos(t)) for t in a], axis=(0, -1, 0), sides=12)
+        a = np.radians([1, 10.6, 11.2, 26.4, 27.4, 50, 80, 120])
+        mesh = lathe([(math.sin(t), math.cos(t)) for t in a], axis=(0, -1, 0), sides=16)
         polar = np.arccos(np.clip(-mesh[0][:, 1], -1, 1))
-        colours = [hex_linear("#060404"), hex_linear("#4a3420"), hex_linear("#d8d0c2")]
-        tint = lambda v, rgb: np.where((polar < .16)[:, None], colours[0], np.where((polar < .43)[:, None], colours[1], colours[2]))
-        f.hard((mesh[0] * radius + centre, mesh[1], mesh[2][:, ::-1]), "eyewhite", "head", tint=tint)
+        colours = [hex_linear("#060404"), np.clip(hex_linear(getattr(f, "iris", "#4a3420")) * 1.35, 0, 1), hex_linear("#c4b9aa")]
+        tint = lambda v, rgb: np.where((polar < .190)[:, None], colours[0], np.where((polar < .470)[:, None], colours[1], colours[2]))
+        f.keep_hard((mesh[0] * radius + centre, mesh[1], mesh[2][:, ::-1]), "eyewhite", "head", tint=tint)
     else:
         f.hard(ball(centre, radius * .96, 10, 7), kind, "head")
 
@@ -222,9 +239,11 @@ def leg_blend(f):
 def around(f, z, off=.012, n=28):
     a = np.linspace(0, math.tau, n, endpoint=False)
     d = np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1)
-    p = d * .5 + [0, 0, z]
+    # Kasik altinda isin iki bacagin arasindan gecer; orada kalca cevresi kullanilir.
+    p = d * .5 + [0, 0, max(z, f.hz - .012 * f.s)]
     for _ in range(36):
         p -= d * np.clip(f.body_field(p, True), 0, .1)[:, None]
+    p[:, 2] = z
     return p + d * off
 
 
@@ -326,7 +345,8 @@ def cuirass(f, mat="steel", trim="gold", grow=.018, abdomen=True, ridge=True):
     g = f.soft(voxel=.0135 * s, tris=1500, blend=.03 * s)
     a = grow * s
     g.ell((0, 0, z(.33)), (.150 * s * b + a, .102 * s * w + a, .185 * s + a * .4), mat, "chest")
-    g.ell((.075 * s * b, -.066 * s * w, z(.40)), (.084 * s * b + a, .046 * s + a, .066 * s + a * .5), mat, "chest", both=True)
+    # Levha gogus: iki yani birlesik, ortasi hafif sirtli tek kabuk.
+    g.ell((.045 * s * b, -.052 * s * w, z(.375)), (.100 * s * b + a, .050 * s + a, .100 * s + a * .5), mat, "chest", both=True, k=.045 * s)
     if abdomen:
         g.ell((0, -.012 * s, z(.155)), (.120 * s * b + a, .087 * s * w + a, .085 * s), mat, "chest")
     if ridge:
@@ -401,7 +421,8 @@ def hood(f, mat="greencloth", deep=.0, cowl=True):
 
 
 def helmet(f, kind="norman", mat="steel", trim="gold", plume=None):
-    s, c = f.hs, f.c + np.array([0, .018, .02]) * f.hs
+    s = f.hs * 1.085
+    c = f.c + np.array([0, .016, .026]) * f.hs
     at = lambda x, y, z: c + np.array([x, y, z]) * s
     if kind == "great":
         f.hard(lathe([(.098, -.135), (.104, -.10), (.104, .035), (.098, .065), (.070, .098), (.001, .112)], at(0, -.012, 0), sides=22, flat=1.12), mat, "head")
@@ -557,9 +578,12 @@ def shield(f, kind="round", size=1.0, face="Team", rim="steel", side="L", emblem
     r, t = f.pose()["fore" + side]
     end = f.pose()["hand" + side][1]
     s, bone = f.s, "fore" + side
-    fist(f, side, (0, 0, 1))
     normal = unit([x * .62, -.78, .06])
-    at = t + (end - t) * .72 + normal * .065 * s
+    at = t + (end - t) * .74 + normal * .105 * s
+    # Kolun gectigi deri kulplar
+    for q in (.42, .92):
+        o = t + (end - t) * q
+        f.hard(tube([o + normal * .10 * s, o + normal * .02 * s + np.array([0, 0, .05]) * s, o - normal * .05 * s, o + normal * .02 * s - np.array([0, 0, .05]) * s, o + normal * .10 * s], .010 * s, 6, flat=1.6), "leather_dark", bone, True)
     m = np.stack([unit(np.cross(normal, (0, 0, 1))) * -1, -normal, unit(np.cross(np.cross(normal, (0, 0, 1)), normal))], 1)
     if kind == "round":
         q = .29 * size * s

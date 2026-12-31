@@ -20,7 +20,7 @@ using System.Threading;
 
 public class OyunSunucusu
 {
-    class Dosya { public byte[] Sikisik; public string Tur; public string Etiket; }
+    class Dosya { public byte[] Icerik; public bool Sikisik; public string Tur; public string Etiket; }
 
     readonly ConcurrentDictionary<string, Dosya> dosyalar = new ConcurrentDictionary<string, Dosya>(StringComparer.Ordinal);
     readonly HashSet<string> gelenler = new HashSet<string>();
@@ -37,14 +37,17 @@ public class OyunSunucusu
     void Koy(string yol, byte[] ham)
     {
         var dosya = new Dosya();
-        using (var bellek = new MemoryStream())
+        // MP3 zaten sikistirilmistir; ham verilir ki tarayici istedigi parcasini isteyebilsin.
+        dosya.Sikisik = !yol.EndsWith(".mp3");
+        dosya.Icerik = ham;
+        if (dosya.Sikisik) using (var bellek = new MemoryStream())
         {
             using (var gzip = new GZipStream(bellek, CompressionLevel.Optimal, true)) gzip.Write(ham, 0, ham.Length);
-            dosya.Sikisik = bellek.ToArray();
+            dosya.Icerik = bellek.ToArray();
         }
         using (var sha = SHA256.Create()) dosya.Etiket = "\"" + BitConverter.ToString(sha.ComputeHash(ham), 0, 8).Replace("-", "") + "\"";
         dosya.Tur = yol.EndsWith(".html") ? "text/html; charset=utf-8" : yol.EndsWith(".css") ? "text/css; charset=utf-8"
-            : yol.EndsWith(".js") ? "text/javascript; charset=utf-8" : yol.EndsWith(".json") ? "application/json; charset=utf-8" : "text/plain; charset=utf-8";
+            : yol.EndsWith(".js") ? "text/javascript; charset=utf-8" : yol.EndsWith(".json") ? "application/json; charset=utf-8" : yol.EndsWith(".mp3") ? "audio/mpeg" : "text/plain; charset=utf-8";
         dosyalar["/" + yol] = dosya;
         if (yol == "index.html") dosyalar["/"] = dosya;
     }
@@ -117,14 +120,48 @@ public class OyunSunucusu
                 return;
             }
         }
-        Yanitla(akis, "200 OK", dosya.Tur, dosya.Sikisik, dosya.Etiket, yalnizBaslik);
+        if (!dosya.Sikisik)
+        {
+            foreach (string satir in satirlar)
+            {
+                int ilk, son;
+                if (!satir.StartsWith("Range:", StringComparison.OrdinalIgnoreCase) || !Aralik(satir, dosya.Icerik.Length, out ilk, out son)) continue;
+                var parca = new byte[son - ilk + 1];
+                Array.Copy(dosya.Icerik, ilk, parca, 0, parca.Length);
+                Yanitla(akis, "206 Partial Content", dosya.Tur, parca, dosya.Etiket, yalnizBaslik, "Accept-Ranges: bytes\r\nContent-Range: bytes " + ilk + "-" + son + "/" + dosya.Icerik.Length + "\r\n");
+                return;
+            }
+        }
+        Yanitla(akis, "200 OK", dosya.Tur, dosya.Icerik, dosya.Etiket, yalnizBaslik, dosya.Sikisik ? "Content-Encoding: gzip\r\n" : "Accept-Ranges: bytes\r\n");
     }
 
-    void Yanitla(NetworkStream akis, string durum, string tur, byte[] govde, string etiket, bool yalnizBaslik)
+    // "Range: bytes=100-199", "bytes=100-" ya da "bytes=-50". Gecersizse dosyanin tamami verilir.
+    static bool Aralik(string satir, int boy, out int ilk, out int son)
+    {
+        ilk = 0; son = boy - 1;
+        int esit = satir.IndexOf('=');
+        if (esit < 0) return false;
+        string[] uclar = satir.Substring(esit + 1).Trim().Split('-');
+        if (uclar.Length != 2) return false;
+        int sayi;
+        if (uclar[0] == "")
+        {
+            if (!int.TryParse(uclar[1], out sayi) || sayi <= 0) return false;
+            ilk = Math.Max(0, boy - sayi);
+            return true;
+        }
+        if (!int.TryParse(uclar[0], out ilk) || ilk < 0 || ilk >= boy) return false;
+        if (uclar[1] == "") return true;
+        if (!int.TryParse(uclar[1], out sayi) || sayi < ilk) return false;
+        son = Math.Min(son, sayi);
+        return true;
+    }
+
+    void Yanitla(NetworkStream akis, string durum, string tur, byte[] govde, string etiket, bool yalnizBaslik, string ek = "")
     {
         var baslik = new StringBuilder("HTTP/1.1 " + durum + "\r\nContent-Type: " + tur + "\r\nContent-Length: " + (govde == null ? 0 : govde.Length) + "\r\n");
         if (etiket != null) baslik.Append("ETag: " + etiket + "\r\nCache-Control: no-cache\r\n");
-        if (etiket != null && govde != null) baslik.Append("Content-Encoding: gzip\r\n");
+        baslik.Append(ek);
         baslik.Append("X-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
         byte[] ilk = Encoding.ASCII.GetBytes(baslik.ToString());
         akis.Write(ilk, 0, ilk.Length);
@@ -143,7 +180,7 @@ public class OyunSunucusu
 
 $sunucu = New-Object OyunSunucusu
 Write-Host "Oyun hazırlanıyor..." -ForegroundColor DarkGray
-$liste = @("index.html", "style.css") + (Get-ChildItem $oyun -Filter *.js -File | ForEach-Object { $_.Name }) + (Get-ChildItem (Join-Path $oyun "lib") -File | ForEach-Object { "lib/" + $_.Name })
+$liste = @("index.html", "style.css") + (Get-ChildItem $oyun -Filter *.js -File | ForEach-Object { $_.Name }) + (Get-ChildItem (Join-Path $oyun "lib") -File | ForEach-Object { "lib/" + $_.Name }) + (Get-ChildItem (Join-Path $oyun "dil") -Filter *.js -File | ForEach-Object { "dil/" + $_.Name }) + (Get-ChildItem (Join-Path $oyun "topluluk") -Filter *.js -File | ForEach-Object { "topluluk/" + $_.Name }) + (Get-ChildItem (Join-Path $oyun "muzik") -Filter *.mp3 -File | ForEach-Object { "muzik/" + $_.Name }) + (Get-ChildItem (Join-Path $oyun "ses") -Filter *.mp3 -File | ForEach-Object { "ses/" + $_.Name })
 foreach ($ad in $liste) { $sunucu.Ekle($ad, (Join-Path $oyun $ad)) }
 # Internet secenginde sunucu yalniz bu bilgisayari dinler; disariya tunel tasir.
 $sunucu.Baslat($Kapi, [bool]$Internet)

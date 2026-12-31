@@ -16,7 +16,7 @@
     note: "Kral öldü, sınır yanıyor. Teğmen Aldric'in elinde bir köprü ve bir avuç asker var. Kiminle dost olacağına sen karar vereceksin.",
     scenarios: {
       kopru: {
-        title: "Taşköprü", image: "ruler", map: { id: "taskopru" }, firstTurn: 1, gold: [150, 85],
+        title: "Taşköprü", image: "ruler", map: { id: "taskopru" }, firstTurn: 1, gold: [180, 65],
         enemy: { faction: "orc", leaderName: "Gorzhak" }, goal: { type: "leader" }, goalText: "Gorzhak'ı öldür",
         note: "Orklar nehri geçmeden köprüyü tut ve reislerini öldür.",
         intro: [
@@ -30,9 +30,11 @@
         next: "kervan",
       },
       kervan: {
-        title: "Tuz Yolu", image: "caravan", map: { id: "ova", name: "Tuz Yolu", theme: "guz", w: 27, h: 15, seed: 145, water: 0.3, forest: 0.44, rock: 0.34 }, firstTurn: 1, gold: [70, 90],
+        title: "Tuz Yolu", image: "caravan", map: { id: "tuzyolu", name: "Tuz Yolu", theme: "guz", w: 39, h: 23, seed: 145, forest: 0.4, rock: 0.24, keep: [0.1, 0.52], outposts: [[0.5, 0.66]], design: [
+          ["nehir", 1.1, [[0.4, -0.05], [0.36, 0.24], [0.42, 0.46], [0.5, 0.5]], { deep: 0.2 }], ["orman", 2.6, [[0.24, 0.2], [0.3, 0.3]]], ["tepe", 2.0, [[0.3, 0.7], [0.36, 0.76]]], ["bataklik", 1.6, [[0.2, 0.86]]],
+          ["yol", 0, ["kale", [0.26, 0.48], "orta", [0.7, 0.3], [0.96, 0.06]]], ["yol", 0, ["kale", [0.24, 0.7], [0.5, 0.66], [0.7, 0.7]]]] }, firstTurn: 1, gold: [110, 70],
         enemy: { faction: "orc", leaderName: "Snagga" }, goal: { type: "escort", corner: "top" }, goalText: "Kervanı altın ışığa ulaştır",
-        gifts: ["caravan", "cavalry", "spearman"],
+        gifts: ["caravan", "cavalry", "spearman", "spearman"],
         note: "Ordu açlıktan dağılmak üzere. Erzak kervanını ork akıncılarının arasından geçir.",
         intro: [
           bram("Üç günlük ekmeğimiz kaldı Teğmenim. Bu araba yoksa ordu da yok."),
@@ -81,7 +83,7 @@
       },
       derinyol: {
         title: "Derin Yol", image: "troll", map: { id: "derinyol" }, firstTurn: 1, gold: [110, 60],
-        enemy: { faction: "orc", leaderName: "Mağara Anası Ugra", income: -8 }, goal: { type: "escape", corner: "bottom", reach: 0.6 }, goalText: "Aldric'i çıkıştaki altın ışığa ulaştır",
+        enemy: { faction: "orc", leaderName: "Mağara Anası Ugra", income: -8 }, goal: { type: "escape", corner: "bottom", reach: 0.7 }, goalText: "Aldric'i çıkıştaki altın ışığa ulaştır",
         gifts: ["dwarffighter", "thunderer", "guardsman"],
         note: "Karanlıkta yüzlerce trol var. Savaşma, geç.",
         intro: [
@@ -114,7 +116,9 @@
         },
       },
       karahisar: {
-        title: "Kara Hisar", image: "necromancer", map: { id: "hisar", name: "Kara Hisar", theme: "kis", w: 27, h: 17, seed: 219, water: 0.22, forest: 0.4, rock: 0.42 }, firstTurn: 1, gold: [170, 130],
+        title: "Kara Hisar", image: "necromancer", map: { id: "karahisar", name: "Kara Hisar", theme: "kis", w: 37, h: 25, seed: 219, forest: 0.34, rock: 0.3, keep: [0.1, 0.5], outposts: [[0.42, 0.24]], design: [
+          ["dag", 2.4, [[0.2, 0.14], [0.2, 0.32]]], ["dag", 2.4, [[0.2, 0.7], [0.2, 0.86]]], ["orman", 2.4, [[0.34, 0.66], [0.4, 0.74]]], ["gol", 2.0, [[0.5, 0.5]], { deep: 0.5 }], ["tepe", 1.8, [[0.34, 0.4]]],
+          ["yol", 0, ["kale", [0.3, 0.5], [0.42, 0.34], [0.58, 0.34], [0.7, 0.48], "rakip"]], ["yol", 0, [[0.3, 0.5], [0.4, 0.86], [0.6, 0.84]]]] }, firstTurn: 1, gold: [170, 130],
         enemy: { faction: "undead", leaderName: "Malakar", garrison: ["revenant", "boneshooter", "skeleton", "skelarcher"] }, goal: { type: "siege" }, goalText: "Düşmanın iç kalesine birim sok ya da Malakar'ı yok et",
         gifts: ["heavy", "mage"], giftsIf: { elf: ["elfranger"], desert: ["bladedancer"] },
         note: "Surlar yüksek, geceler uzun. İç kaleye giren kazanır.",
@@ -158,7 +162,9 @@
         next: "kadim",
       },
       kadim: {
-        title: "Kadim Ejderha", image: "elderdragon", map: { id: "zirveust", name: "Dünyanın Çatısı", theme: "lav", w: 25, h: 17, seed: 301, water: 0.34, forest: 0.14, rock: 0.42 }, firstTurn: 1, gold: [220, 0],
+        title: "Kadim Ejderha", image: "elderdragon", map: { id: "dunyanincatisi", name: "Dünyanın Çatısı", theme: "lav", w: 37, h: 27, seed: 301, forest: 0.12, rock: 0.3, keep: [0.14, 0.5], outposts: [[0.36, 0.2], [0.36, 0.8]], design: [
+          ["nehir", 1.0, [[0.36, -0.05], [0.3, 0.24], [0.34, 0.44]]], ["dag", 2.4, [[0.02, 0.06], [0.16, 0.12]]], ["dag", 2.0, [[0.1, 0.92], [0.24, 0.96]]], ["tepe", 3.0, [[0.44, 0.5], [0.5, 0.5]]], ["gol", 1.6, [[0.5, 0.14]]], ["orman", 1.6, [[0.22, 0.72]]],
+          ["yol", 0, ["kale", [0.3, 0.52], "orta"]], ["yol", 0, ["kale", [0.36, 0.2], [0.5, 0.26], [0.66, 0.24], "rakip"]]] }, firstTurn: 1, gold: [220, 0],
         enemy: { faction: "drake", leader: "elderdragon", leaderName: "Vurhalax", rampage: true, garrison: ["drakewarrior", "firedrake", "drakethrasher", "drakeblade", "skydrake", "drakeenforcer"] }, goal: { type: "leader" }, goalText: "Vurhalax'ı öldür",
         gifts: ["steelclad", "thunderguard"], giftsIf: { elf: ["elfmarksman", "elderwose"], desert: ["sunguard", "hawkeye"], pact: ["draug", "ghost"], honor: ["whitemage", "shocktrooper"] },
         note: "Son savaş. Dağ kadar eski, dağ kadar büyük.",
@@ -199,7 +205,9 @@
         next: "agit",
       },
       agit: {
-        title: "Elf Ağıtı", image: "elfcaptain", map: { id: "agit", name: "Ağıt Korusu", theme: "yaz", w: 27, h: 17, seed: 377, water: 0.3, forest: 0.6, rock: 0.26 }, firstTurn: 4, gold: [120, 120],
+        title: "Elf Ağıtı", image: "elfcaptain", map: { id: "agitkorusu", name: "Ağıt Korusu", theme: "yaz", w: 37, h: 25, seed: 377, forest: 0.6, rock: 0.22, keep: [0.12, 0.44], outposts: [[0.44, 0.78]], design: [
+          ["orman", 3.4, [[0.3, 0.24], [0.36, 0.56]], { wobble: 3 }], ["gol", 2.2, [[0.5, 0.36]], { deep: 0.5 }], ["ova", 2.2, [[0.24, 0.46]]], ["ova", 2.0, [[0.5, 0.5]]], ["nehir", 0.9, [[0.5, 0.36], [0.38, 0.4], [0.3, 0.7], [0.32, 1.05]], { deep: 0 }], ["tepe", 1.8, [[0.16, 0.8]]],
+          ["yol", 0, ["kale", [0.28, 0.46], "orta"]], ["yol", 0, ["kale", [0.2, 0.7], [0.44, 0.78], [0.6, 0.72]]]] }, firstTurn: 4, gold: [120, 120],
         enemy: { faction: "elf", leaderName: "Ilyandir" }, goal: { type: "survive", turns: 10 }, goalText: "10 tur dayan ya da Ilyandir'i öldür",
         gifts: ["ghoul", "bat"],
         note: "Taç, elf krallarının mezarında. Kazı bitene kadar dayan.",
@@ -219,7 +227,7 @@
         },
       },
       gece: {
-        title: "Köprüde Gece", image: "lieutenant", map: { id: "taskopru" }, firstTurn: 4, gold: [150, 85],
+        title: "Köprüde Gece", image: "lieutenant", map: { id: "taskopru" }, firstTurn: 4, gold: [180, 70],
         enemy: { faction: "human", leaderName: "Aldric", garrison: ["spearman", "bowman"] }, goal: { type: "siege" }, goalText: "Aldric'in iç kalesine gir ya da onu öldür",
         gifts: ["grunt", "troll"],
         note: "Bir teğmen, bir köprü. Bu sefer karşı kıyıdasın.",
@@ -232,7 +240,9 @@
         next: "ejder",
       },
       ihanet: {
-        title: "Kızıl Pala Hisarı", image: "ruler", map: { id: "pala", name: "Kızıl Pala Hisarı", theme: "col", w: 27, h: 17, seed: 133, water: 0.2, forest: 0.2, rock: 0.44 }, firstTurn: 4, gold: [150, 105],
+        title: "Kızıl Pala Hisarı", image: "ruler", map: { id: "palahisari", name: "Kızıl Pala Hisarı", theme: "col", w: 39, h: 25, seed: 133, forest: 0.14, rock: 0.24, keep: [0.1, 0.4], outposts: [[0.38, 0.78]], design: [
+          ["dag", 2.2, [[0.22, 0.1], [0.24, 0.26]]], ["dag", 2.2, [[0.24, 0.58], [0.26, 0.74]]], ["dag", 2.0, [[0.44, 0.3], [0.5, 0.36]]], ["kum", 3.0, [[0.34, 0.46], [0.42, 0.52]]], ["gol", 1.6, [[0.34, 0.9]]], ["orman", 1.4, [[0.3, 0.94]]],
+          ["yol", 0, ["kale", [0.3, 0.42], "orta"]], ["yol", 0, ["kale", [0.14, 0.7], [0.38, 0.78], [0.56, 0.82], [0.76, 0.66]]]] }, firstTurn: 4, gold: [150, 105],
         enemy: { faction: "orc", leaderName: "Gorzhak", garrison: ["grunt", "orcarcher"] }, goal: { type: "siege" }, goalText: "Gorzhak'ın iç kalesine gir ya da onu öldür",
         gifts: ["ghost", "adept"],
         note: "Orklar geceyi sever. Sen gecenin ta kendisisin.",

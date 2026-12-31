@@ -1,0 +1,31 @@
+Bu klasördeki kayıtların tümü OpenGameArt.org'da CC0 (kamu malı) ile paylaşılmıştır:
+https://creativecommons.org/publicdomain/zero/1.0/
+"male-gruntyelling-sounds" paketi CC0 ve OGA-BY 3.0 ile çift lisanslıdır; burada CC0 kullanılmıştır.
+
+Kayıtlar kesildi, bazıları üst üste bindirildi, kuvvetleri eşitlendi ve mp3'e çevrildi (kaynak/ses_hazirla.js).
+Hangi sesin hangi kayıttan geldiği: kaynak/sesler.json
+
+CC0 anılmayı gerektirmez; yine de emeği geçenlere teşekkürler:
+- rubberduck: https://opengameart.org/content/100-cc0-sfx
+- rubberduck: https://opengameart.org/content/100-cc0-sfx-2
+- remaxim: https://opengameart.org/content/3-melee-sounds
+- rubberduck: https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+- Kenney: https://opengameart.org/content/50-rpg-sound-effects
+- rubberduck: https://opengameart.org/content/80-cc0-creature-sfx
+- rubberduck: https://opengameart.org/content/80-cc0-creture-sfx-2
+- rubberduck: https://opengameart.org/content/80-cc0-rpg-sfx
+- isaiah658: https://opengameart.org/content/ambient-bird-sounds
+- Thimras: https://opengameart.org/content/battle-at-sea
+- StarNinjas: https://opengameart.org/content/crowd-shoutingspeaking-ambience
+- VishwaJai: https://opengameart.org/content/dragon-flap-0
+- PagDev: https://opengameart.org/content/fireplace-sound-loop
+- thebardofblasphemy: https://opengameart.org/content/grunts-male-death-and-pain
+- HaelDB: https://opengameart.org/content/male-gruntyelling-sounds
+- Ogrebane: https://opengameart.org/content/monster-sound-effects-2
+- Tim Rockk: https://opengameart.org/content/orc-voice
+- Ylmir: https://opengameart.org/content/rain-loopable
+- artisticdude: https://opengameart.org/content/rpg-sound-pack
+- LokiF: https://opengameart.org/content/swamp-environment-audio
+- artisticdude: https://opengameart.org/content/swishes-sound-pack
+- Luke.RUSTLTD: https://opengameart.org/content/wind1
+- artisticdude: https://opengameart.org/content/zombies-sound-pack

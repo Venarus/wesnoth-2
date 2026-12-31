@@ -1,3 +1,7 @@
 *.blend1
 __pycache__/
 Thumbs.db
+node_modules/
+dagitim/
+.paket*/
+*.wav

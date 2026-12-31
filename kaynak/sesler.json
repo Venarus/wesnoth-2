@@ -1,0 +1,829 @@
+{
+ "enUzun": 1.9,
+ "sesler": {
+  "step": [
+   "50-rpg-sound-effects/ic/OGG/footstep00.ogg",
+   "50-rpg-sound-effects/ic/OGG/footstep01.ogg",
+   "50-rpg-sound-effects/ic/OGG/footstep02.ogg",
+   "50-rpg-sound-effects/ic/OGG/footstep04.ogg",
+   "50-rpg-sound-effects/ic/OGG/footstep08.ogg",
+   "50-rpg-sound-effects/ic/OGG/footstep09.ogg"
+  ],
+  "splash": [
+   "40-cc0-water-splash-slime-sfx/ic/splash_06.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/splash_08.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/splash_10.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/splash_14.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/splash_15.ogg"
+  ],
+  "wing": [
+   {
+    "file": "dragon-flap-0/dragonflap.mp3",
+    "from": 0.2,
+    "to": 0.95
+   }
+  ],
+  "swing": [
+   "swishes-sound-pack/ic/swishes/swish-1.wav",
+   "swishes-sound-pack/ic/swishes/swish-6.wav",
+   "swishes-sound-pack/ic/swishes/swish-7.wav",
+   "swishes-sound-pack/ic/swishes/swish-9.wav"
+  ],
+  "heavyswing": [
+   "rpg-sound-pack/ic/RPG Sound Pack/battle/swing.wav",
+   "swishes-sound-pack/ic/swishes/swish-3.wav",
+   "swishes-sound-pack/ic/swishes/swish-4.wav",
+   "swishes-sound-pack/ic/swishes/swish-8.wav"
+  ],
+  "quickswing": [
+   "swishes-sound-pack/ic/swishes/swish-10.wav",
+   "swishes-sound-pack/ic/swishes/swish-11.wav",
+   "swishes-sound-pack/ic/swishes/swish-12.wav"
+  ],
+  "miss": [
+   "swishes-sound-pack/ic/swishes/swish-2.wav",
+   "swishes-sound-pack/ic/swishes/swish-5.wav",
+   "swishes-sound-pack/ic/swishes/swish-13.wav"
+  ],
+  "blade": [
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/blade_01.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.6
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/blade_03.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.6
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/knifeSlice.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.6
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/knifeSlice2.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.6
+     ]
+    ]
+   }
+  ],
+  "bladearmor": [
+   {
+    "mix": [
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_metal_hit_01.ogg",
+      1
+     ],
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/chainmail1.wav",
+      0.5
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx/ic/metal_05.ogg",
+      1
+     ],
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/chainmail2.wav",
+      0.5
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx/ic/metal_04.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.6
+     ]
+    ]
+   }
+  ],
+  "axe": [
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/chop.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.9
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/chop.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_04.ogg",
+      0.8
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/blade_02.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_03.ogg",
+      0.9
+     ]
+    ]
+   }
+  ],
+  "mace": [
+   {
+    "mix": [
+     [
+      "100-cc0-sfx/ic/slam_03.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/metal_03.ogg",
+      0.5
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/metal_07.ogg",
+      0.4
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_02.ogg",
+      0.7
+     ]
+    ]
+   }
+  ],
+  "thud": [
+   "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+   "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+   "100-cc0-sfx/ic/hit_03.ogg",
+   "100-cc0-sfx/ic/slam_04.ogg"
+  ],
+  "pierce": [
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/drawKnife1.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.9
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_metal_hit_02.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.9
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/blade_02.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.8
+     ]
+    ]
+   }
+  ],
+  "bone": [
+   "80-cc0-rpg-sfx/ic/wood_01.ogg",
+   "80-cc0-rpg-sfx/ic/wood_02.ogg",
+   "80-cc0-rpg-sfx/ic/item_wood_02.ogg",
+   "80-cc0-rpg-sfx/ic/item_wood_03.ogg"
+  ],
+  "timberhit": [
+   "100-cc0-sfx-2/ic/sfx100v2_wood_hit_01.ogg",
+   "100-cc0-sfx-2/ic/sfx100v2_wood_hit_02.ogg",
+   "100-cc0-sfx-2/ic/sfx100v2_wood_hit_03.ogg"
+  ],
+  "parry": [
+   {
+    "mix": [
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/metal-ringing.wav",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_metal_hit_02.ogg",
+      0.8
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "100-cc0-sfx/ic/metal_04.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_metal_hit_02.ogg",
+      0.7
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/metal-small3.wav",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/metal_02.ogg",
+      0.8
+     ]
+    ]
+   },
+   "3-melee-sounds/ic/melee sounds/sword sound.wav"
+  ],
+  "woodparry": [
+   "80-cc0-rpg-sfx/ic/wood_03.ogg",
+   "80-cc0-rpg-sfx/ic/wood_05.ogg",
+   "100-cc0-sfx/ic/wooden_01.ogg"
+  ],
+  "arrowhit": [
+   {
+    "mix": [
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_wood_hit_02.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.6
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/wood_03.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.7
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/chop.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_wood_hit_01.ogg",
+      0.6
+     ]
+    ]
+   }
+  ],
+  "bite": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/beetle/bite-small.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/beetle/bite-small2.wav",
+   "80-cc0-creature-sfx/ic/eat_03.ogg"
+  ],
+  "boulderhit": [
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/stones_01.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_03.ogg",
+      0.9
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-rpg-sfx/ic/stones_03.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_02.ogg",
+      0.9
+     ]
+    ]
+   }
+  ],
+  "bodydrop": [
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/dropLeather.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.7
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/cloth-heavy.wav",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_01.ogg",
+      0.7
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "rpg-sound-pack/ic/RPG Sound Pack/inventory/chainmail2.wav",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_hit_02.ogg",
+      0.9
+     ]
+    ]
+   }
+  ],
+  "bodyfall": [
+   {
+    "mix": [
+     [
+      "80-cc0-creture-sfx-2/ic/stomp_01.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx/ic/slam_03.ogg",
+      0.8
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "80-cc0-creture-sfx-2/ic/stomp_01.ogg",
+      1
+     ],
+     [
+      "80-cc0-rpg-sfx/ic/stones_01.ogg",
+      0.5
+     ]
+    ]
+   }
+  ],
+  "draw": [
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/creak3.ogg",
+      1
+     ],
+     [
+      "50-rpg-sound-effects/ic/OGG/handleSmallLeather.ogg",
+      0.7
+     ]
+    ]
+   },
+   {
+    "mix": [
+     [
+      "50-rpg-sound-effects/ic/OGG/creak3.ogg",
+      1
+     ],
+     [
+      "50-rpg-sound-effects/ic/OGG/clothBelt.ogg",
+      0.4
+     ]
+    ]
+   }
+  ],
+  "release-gun": [
+   {
+    "file": "battle-at-sea/cannon_fire_1.ogg",
+    "from": 0,
+    "to": 1.7,
+    "longest": 1.7
+   }
+  ],
+  "cast-fireball": [
+   "80-cc0-rpg-sfx/ic/spell_fire_07.ogg",
+   "80-cc0-rpg-sfx/ic/spell_fire_05.ogg"
+  ],
+  "fire": [
+   "80-cc0-rpg-sfx/ic/spell_fire_01.ogg",
+   "80-cc0-rpg-sfx/ic/spell_fire_02.ogg",
+   "80-cc0-rpg-sfx/ic/spell_fire_06.ogg"
+  ],
+  "shatter": [
+   "100-cc0-sfx/ic/glass_04.ogg",
+   "100-cc0-sfx/ic/glass_05.ogg"
+  ],
+  "ice": [
+   "100-cc0-sfx/ic/glass_01.ogg",
+   "100-cc0-sfx/ic/glass_03.ogg",
+   "100-cc0-sfx-2/ic/sfx100v2_glass_05.ogg"
+  ],
+  "thunder": [
+   {
+    "file": "100-cc0-sfx-2/ic/sfx100v2_thunder_01.ogg",
+    "from": 0.85,
+    "to": 4.6,
+    "longest": 3.8
+   }
+  ],
+  "coin": [
+   "80-cc0-rpg-sfx/ic/item_coins_01.ogg",
+   "80-cc0-rpg-sfx/ic/item_coins_02.ogg",
+   "80-cc0-rpg-sfx/ic/item_coins_03.ogg"
+  ],
+  "page": [
+   "50-rpg-sound-effects/ic/OGG/bookFlip2.ogg",
+   "50-rpg-sound-effects/ic/OGG/bookFlip3.ogg"
+  ],
+  "bubble": [
+   "40-cc0-water-splash-slime-sfx/ic/bubble_01.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/bubble_02.ogg",
+   "40-cc0-water-splash-slime-sfx/ic/bubble_03.ogg"
+  ],
+  "roar": [
+   "80-cc0-creture-sfx-2/ic/roar_04.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_05.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_06.ogg",
+   "80-cc0-rpg-sfx/ic/creature_roar_03.ogg"
+  ],
+  "clash": [
+   {
+    "mix": [
+     [
+      "100-cc0-sfx/ic/metal_04.ogg",
+      1
+     ],
+     [
+      "100-cc0-sfx-2/ic/sfx100v2_metal_hit_02.ogg",
+      0.7
+     ]
+    ]
+   },
+   "3-melee-sounds/ic/melee sounds/sword sound.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/inventory/metal-ringing.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/inventory/metal-small3.wav"
+  ],
+  "bird": [
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 0.75,
+    "to": 1.27
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 5.05,
+    "to": 5.49
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 5.78,
+    "to": 6.63
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 6.74,
+    "to": 7.07
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 7.27,
+    "to": 7.57
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 7.71,
+    "to": 8.05
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 8.23,
+    "to": 9.67
+   },
+   {
+    "file": "ambient-bird-sounds/birds-isaiah658_0.ogg",
+    "from": 9.88,
+    "to": 10.77
+   }
+  ],
+  "wreck": [
+   {
+    "file": "battle-at-sea/ship_ram_ship_shortened.ogg",
+    "longest": 3.2
+   }
+  ],
+  "voice-human-attack": [
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell1.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell8.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell9.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell10.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell13.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/yell7.wav"
+  ],
+  "voice-human-hurt": [
+   "male-gruntyelling-sounds/ic/yelling sounds/3grunt3.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3grunt4.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3grunt5.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3grunt1.wav"
+  ],
+  "voice-human-death": [
+   {
+    "file": "grunts-male-death-and-pain/death pain grunts.wav",
+    "from": 0.49,
+    "to": 1.85
+   },
+   {
+    "file": "grunts-male-death-and-pain/death pain grunts.wav",
+    "from": 8.35,
+    "to": 9.08
+   },
+   {
+    "file": "grunts-male-death-and-pain/death pain grunts.wav",
+    "from": 14.45,
+    "to": 16.08
+   },
+   {
+    "file": "grunts-male-death-and-pain/death pain grunts.wav",
+    "from": 17.44,
+    "to": 18.42
+   },
+   {
+    "file": "grunts-male-death-and-pain/death pain grunts.wav",
+    "from": 20.35,
+    "to": 21.78
+   }
+  ],
+  "voice-human-cheer": [
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell3.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell5.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/1yell12.wav"
+  ],
+  "voice-japan-attack": [
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell3.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell4.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell7.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell8.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell12.wav"
+  ],
+  "voice-japan-cheer": [
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell2.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell10.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/3yell11.wav"
+  ],
+  "voice-dwarf-attack": [
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell1.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell3.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell8.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell10.wav"
+  ],
+  "voice-dwarf-cheer": [
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell2.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell7.wav",
+   "male-gruntyelling-sounds/ic/yelling sounds/2yell11.wav"
+  ],
+  "voice-orc-attack": [
+   "orc-voice/ic/ORC FIGHT.wav",
+   "orc-voice/ic/ORC FIGHT 2.wav",
+   "orc-voice/ic/ORC FIGHT 3.wav",
+   "orc-voice/ic/ORC GRUNT 2.wav"
+  ],
+  "voice-orc-hurt": [
+   "orc-voice/ic/ORC GRUNT 1.wav",
+   "orc-voice/ic/ORC GRUNT 4.wav",
+   "80-cc0-creature-sfx/ic/grunt_03.ogg"
+  ],
+  "voice-orc-death": [
+   "orc-voice/ic/ORC GROWL 2.wav",
+   "orc-voice/ic/ORC GROWL.wav",
+   "80-cc0-rpg-sfx/ic/creature_die_01.ogg"
+  ],
+  "voice-orc-cheer": [
+   "orc-voice/ic/ORC LAUGH.wav",
+   "orc-voice/ic/ORC GRUNT 3.wav"
+  ],
+  "voice-troll-attack": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/giant/giant1.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/giant/giant3.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/giant/giant4.wav",
+   "80-cc0-creature-sfx/ic/troll_01.ogg"
+  ],
+  "voice-troll-hurt": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/ogre/ogre1.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/ogre/ogre3.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/ogre/ogre5.wav"
+  ],
+  "voice-troll-death": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/giant/giant2.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/giant/giant5.wav"
+  ],
+  "voice-troll-cheer": [
+   "80-cc0-creature-sfx/ic/troll_02.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_05.ogg"
+  ],
+  "voice-goblin-attack": [
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-12.wav",
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-9.wav",
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-17.wav"
+  ],
+  "voice-goblin-hurt": [
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-10.wav",
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-8.wav",
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-7.wav"
+  ],
+  "voice-goblin-death": [
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-14.wav",
+   "monster-sound-effects-2/ic/monster_sfx_pack_2/monster-16.wav"
+  ],
+  "voice-undead-attack": [
+   "zombies-sound-pack/ic/zombies/zombie-5.wav",
+   "zombies-sound-pack/ic/zombies/zombie-6.wav",
+   "zombies-sound-pack/ic/zombies/zombie-11.wav",
+   "zombies-sound-pack/ic/zombies/zombie-13.wav"
+  ],
+  "voice-undead-hurt": [
+   "zombies-sound-pack/ic/zombies/zombie-3.wav",
+   "zombies-sound-pack/ic/zombies/zombie-7.wav",
+   "zombies-sound-pack/ic/zombies/zombie-24.wav",
+   "zombies-sound-pack/ic/zombies/zombie-22.wav"
+  ],
+  "voice-undead-death": [
+   "zombies-sound-pack/ic/zombies/zombie-16.wav",
+   "zombies-sound-pack/ic/zombies/zombie-17.wav",
+   "zombies-sound-pack/ic/zombies/zombie-18.wav",
+   "zombies-sound-pack/ic/zombies/zombie-21.wav"
+  ],
+  "voice-undead-cheer": [
+   "zombies-sound-pack/ic/zombies/zombie-1.wav",
+   "zombies-sound-pack/ic/zombies/zombie-8.wav",
+   "zombies-sound-pack/ic/zombies/zombie-20.wav"
+  ],
+  "voice-drake-attack": [
+   "80-cc0-rpg-sfx/ic/creature_roar_01.ogg",
+   "80-cc0-rpg-sfx/ic/creature_roar_02.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_04.ogg"
+  ],
+  "voice-drake-hurt": [
+   "80-cc0-rpg-sfx/ic/creature_hurt_01.ogg",
+   "80-cc0-rpg-sfx/ic/creature_hurt_02.ogg"
+  ],
+  "voice-drake-death": [
+   "80-cc0-rpg-sfx/ic/creature_die_01.ogg",
+   "80-cc0-creture-sfx-2/ic/die_03.ogg"
+  ],
+  "voice-drake-cheer": [
+   "80-cc0-rpg-sfx/ic/creature_roar_03.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_06.ogg"
+  ],
+  "voice-beast-attack": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr1.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr12.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr10.wav"
+  ],
+  "voice-beast-hurt": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr15.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr2.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr8.wav"
+  ],
+  "voice-beast-death": [
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr14.wav",
+   "rpg-sound-pack/ic/RPG Sound Pack/NPC/gutteral beast/mnstr5.wav"
+  ],
+  "voice-monster-attack": [
+   "80-cc0-rpg-sfx/ic/creature_roar_02.ogg",
+   "80-cc0-creture-sfx-2/ic/roar_05.ogg",
+   "80-cc0-creture-sfx-2/ic/monster_08.ogg"
+  ],
+  "voice-monster-hurt": [
+   "80-cc0-rpg-sfx/ic/creature_monster_01.ogg",
+   "80-cc0-rpg-sfx/ic/creature_monster_02.ogg"
+  ],
+  "voice-monster-death": [
+   "80-cc0-rpg-sfx/ic/creature_die_01.ogg"
+  ],
+  "voice-monster-cheer": [
+   "80-cc0-rpg-sfx/ic/creature_roar_03.ogg"
+  ],
+  "bed-rain": [
+   {
+    "file": "rain-loopable/ic/3.ogg",
+    "from": 2,
+    "longest": 18,
+    "loop": true
+   }
+  ],
+  "bed-wind": [
+   {
+    "file": "wind1/wind3.wav",
+    "from": 4,
+    "longest": 24,
+    "loop": true
+   }
+  ],
+  "bed-water": [
+   {
+    "file": "40-cc0-water-splash-slime-sfx/ic/loop_water_02.ogg",
+    "from": 0,
+    "longest": 7,
+    "loop": true
+   }
+  ],
+  "bed-lava": [
+   {
+    "file": "fireplace-sound-loop/fire.wav",
+    "from": 2,
+    "longest": 16,
+    "loop": true
+   }
+  ],
+  "bed-crowd": [
+   {
+    "file": "crowd-shoutingspeaking-ambience/crowd_shouting_0.ogg",
+    "from": 1,
+    "longest": 20,
+    "loop": true
+   }
+  ],
+  "bed-swamp": [
+   {
+    "file": "swamp-environment-audio/swamp.ogg",
+    "from": 20,
+    "longest": 26,
+    "loop": true
+   }
+  ]
+ }
+}

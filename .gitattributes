@@ -2,5 +2,12 @@
 *.blend binary
 *.glb binary
 *.png binary
+*.mp3 binary
+*.ico binary
+# Oyunu ZIP olarak indirene gerekmeyen büyük kaynak dosyaları; git clone ile yine gelir.
+karakterler.blend export-ignore
+kaynak export-ignore
+testler export-ignore
 models-*.js linguist-generated
 lib/* linguist-vendored
+textures.js linguist-generated

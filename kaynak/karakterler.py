@@ -1516,8 +1516,8 @@ UNITS = {
 
 def make_unit(name):
     """(ayrintili ag, sade ag, eklemler, figur)"""
+    global CURRENT
+    CURRENT = name
     f = UNITS[name]()
-    full = f.export()
-    if len(full["f"]) > 12500:
-        full = lower_detail(full, 12000 / len(full["f"]))
-    return full, lower_detail(full, .27), joints_of(f), f
+    full = thin(f.export(), 14500, f.keep_parts)
+    return full, lower_detail(full, 3400 / max(len(full["f"]), 3401)), joints_of(f), f
