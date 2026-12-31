@@ -35,6 +35,9 @@ services:
         target: /mosquitto/config/mosquitto.conf
       - source: aktarma_izni
         target: /mosquitto/config/izin.acl
+        uid: "1883"
+        gid: "1883"
+        mode: 0400
 
 configs:
   aktarma_ayari:

@@ -14,7 +14,8 @@ COPY ses ./ses
 RUN printf 'window.SERVERS = { relay: "/mqtt" };\n' > ayar.js \
  && find . -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' \) -size +1k -exec gzip -9 -k {} +
 
-FROM caddy:2.10-alpine
+# 2.10, önceden sıkıştırılmış dosyaları yanlışlıkla 206 (parça) diye yanıtlıyor; 2.11 düzeltti.
+FROM caddy:2.11-alpine
 LABEL org.opencontainers.image.source="https://github.com/Venarus/wesnoth-2" \
       org.opencontainers.image.title="Wesnoth 2" \
       org.opencontainers.image.description="Sıra tabanlı 3D fantastik strateji oyunu, web sürümü"
