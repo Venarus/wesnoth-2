@@ -475,7 +475,7 @@ table { border-collapse: collapse; width: 100%; }
 .oda-alt .secim { flex: 1; }
 .oda-sag { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
 .oda-ayar { padding: 12px 14px; flex: none; }
-#oda-harita { width: 100%; max-height: 18vh; object-fit: contain; display: block; background: #000; border: 1px solid #38465f; }
+#oda-harita { width: 100%; max-height: 12vh; object-fit: contain; display: block; background: #000; border: 1px solid #38465f; }
 #oda-harita-ad { margin: 5px 0 6px; text-align: center; }
 #oda-secenek > label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
 #oda-secenek select { width: 206px; padding: 3px 26px 3px 9px; }
@@ -488,7 +488,7 @@ table { border-collapse: collapse; width: 100%; }
 #oda-yazilar .olay { color: var(--soluk); }
 #oda-form { display: flex; gap: 6px; margin-top: 7px; }
 #oda-form input { flex: 1; min-width: 0; }
-#oda-basla { font: 500 24px/1 var(--baslik); padding: 12px; flex: none; }
+#oda-basla { font: 500 24px/1 var(--baslik); padding: 12px; flex: none; position: sticky; bottom: 0; z-index: 1; }
 #oda-uyari { margin: -4px 0 0; text-align: center; font-size: 14.5px; color: var(--soluk); min-height: 20px; }
 #g-liste { display: grid; gap: 3px; max-height: 24vh; overflow-y: auto; margin-bottom: 8px; }
 #g-liste button { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; text-align: left; }
