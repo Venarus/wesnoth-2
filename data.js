@@ -490,7 +490,7 @@
       names: ["Borin", "Durgan", "Hrothi", "Kazrik", "Thovar", "Grundi", "Balrin", "Orsik", "Dvalin", "Rurik", "Torgun", "Brokk", "Gimrin", "Skalf"],
     },
     drake: {
-      name: "Ateşkanat Uçuşu", people: "Ejderler", leader: "drakeflare", aiIncome: 0, color: "#14b3bf", leaderName: "Karrag", castle: "wood", tint: "#d49a78", village: "village_drake",
+      name: "Ateşkanat Uçuşu", people: "Ejderler", leader: "drakeflare", aiIncome: -1, color: "#14b3bf", leaderName: "Karrag", castle: "wood", tint: "#d49a78", village: "village_drake",
       note: "Dağ, su demez uçar ve yakar. Zor vurulmaz, o yüzden önce vur.",
       power: { id: "inferno", name: "Alev Yağmuru", cooldown: 5, note: "3 hex içindeki tüm düşmanlara 8 ateş hasarı verir (öldürmez)." },
       recruits: { drakeburner: 2.6, drakefighter: 2.6, drakeclasher: 2, drakeglider: 1.2, saurian: 2, augur: 1.6 },
@@ -507,7 +507,7 @@
       names: ["Sszara", "Ithiss", "Vashk", "Nysseth", "Zalira", "Hessk", "Ophira", "Sythane", "Kass", "Lissara", "Thessik", "Morwyss", "Issken"],
     },
     desert: {
-      name: "Kum Rüzgârı Boyları", people: "Çöl Halkı", leader: "desertlord", aiIncome: 2, color: "#e6dcc0", leaderName: "Tarhan", castle: "stone", tint: "#dcc79c", village: "village_desert",
+      name: "Kum Rüzgârı Boyları", people: "Çöl Halkı", leader: "desertlord", aiIncome: 1, color: "#e6dcc0", leaderName: "Tarhan", castle: "stone", tint: "#dcc79c", village: "village_desert",
       note: "Hızlı ve yakalanmaz. Vur, kumların arasında kaybol, yine vur.",
       power: { id: "mirage", name: "Serap", cooldown: 4, note: "3 hex içindeki dostlar bir sonraki turuna kadar %25 az hasar alır ve bu tur 1 hareket kazanır." },
       recruits: { dunespear: 3.2, dunesword: 2.8, dunearcher: 2.2, firedancer: 1.6, camelrider: 1.6, scorpion: 1.4 },
