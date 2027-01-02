@@ -196,3 +196,82 @@ def isle(names, folder, again=True):
         pickle.dump(item, open(path, "wb"))
         report.append((name, round(float(light.mean()), 3), round(time.time() - began, 2)))
     return report
+
+
+# ---------------------------------------------------------------- sergi: dosyada kalan iskeletli, boyali, savas durusundaki modeller
+
+
+def cila(name="Karakter"):
+    """Kose renklerini (Renk) ve yuzeyi (Yuzey: maden, puruz, isima, taraf payi) kullanan ortak malzeme; blenderda_ac.py yuklu olmali."""
+    return bpy.data.materials.get(name) or paint(name)
+
+
+def sergile(path, title, collection, place, team):
+    """Bir modeli iskeletiyle dosyaya koyar ve savas durusuna sokar. Renkler 8 bit saklanir, dosya kucuk kalir."""
+    with open(path, "rb") as handle:
+        item = pickle.load(handle)
+    data = item["lods"][0] if "lods" in item else item["full"]
+    scale = item["scale"]
+    mesh = ag(title, data["v"] * scale, data["n"], data["f"])
+    for name, values in (("Renk", np.column_stack([np.clip(data["rgb"], 0, 1) ** 2.2, np.ones(len(data["v"]))])), ("Yuzey", np.clip(data["fx"], 0, 1))):
+        layer = mesh.color_attributes.new(name, "BYTE_COLOR", "POINT")
+        layer.data.foreach_set("color", np.asarray(values, np.float32).ravel())
+    mesh.materials.append(cila())
+    thing = bpy.data.objects.new(title, mesh)
+    thing.color = team
+    collection.objects.link(thing)
+    joints = item["joints"]
+    if not joints:
+        thing.location = place
+        return thing
+    frame = bpy.data.armatures.new(f"{title} iskelet")
+    rig = bpy.data.objects.new(f"{title} iskelet", frame)
+    collection.objects.link(rig)
+    rig.location = place
+    view = bpy.context.view_layer
+    for other in view.objects.selected:
+        other.select_set(False)
+    view.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    names, spots = [], []
+    for name, parent, at, _ in joints:
+        spot = TERS @ np.array(at, float) * scale
+        bone = frame.edit_bones.new(name)
+        bone.head = spot
+        bone.tail = spot + np.array([0, 0, .07])
+        names.append(bone.name)
+        spots.append(spot)
+        if parent >= 0:
+            bone.parent = frame.edit_bones[names[parent]]
+    for i in range(len(joints)):
+        children = [k for k, row in enumerate(joints) if row[1] == i]
+        if len(children) == 1 and np.linalg.norm(spots[children[0]] - spots[i]) > .02:
+            frame.edit_bones[names[i]].tail = spots[children[0]]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for i, name in enumerate(names):
+        group = thing.vertex_groups.new(name=name)
+        share = np.where(data["bone"] == i, data["weight"], 0).sum(1)
+        for level in np.unique(np.round(share[share > .04], 1)):
+            group.add(np.nonzero((np.round(share, 1) == level) & (share > .04))[0].tolist(), float(level), "REPLACE")
+    thing.parent = rig
+    bind = thing.modifiers.new("Iskelet", "ARMATURE")
+    bind.object = rig
+    for name, (_, _, _, q) in zip(names, joints):
+        bone = rig.pose.bones[name]
+        rest = bone.bone.matrix_local.to_3x3()
+        turn = Matrix((TERS @ dondur(q) @ TERS.T).tolist())
+        bone.matrix_basis = (rest.inverted() @ turn @ rest).to_4x4()
+    rig.hide_set(True)
+    return thing
+
+
+def tabela(text, collection, place, size=.16):
+    curve = bpy.data.curves.new(text, "FONT")
+    curve.body = text
+    curve.size = size
+    curve.align_x = "CENTER"
+    sign = bpy.data.objects.new(f"Ad: {text}", curve)
+    sign.location = place
+    sign.rotation_euler = (math.radians(35), 0, 0)
+    collection.objects.link(sign)

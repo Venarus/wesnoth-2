@@ -15,7 +15,7 @@
     { title: "Kamera", text: "Haritayı sürükle ya da <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ile kaydır. Tekerlekle yaklaş, sağ tuşla sürükleyip döndür.",
       done: () => Math.abs(V.cam.wantX - camera.x) + Math.abs(V.cam.wantZ - camera.z) > 2 || Math.abs(V.cam.wantDist - camera.dist) > 2 },
     { title: "Önderin", text: "Taçlı birim senin önderin. O ölürse savaş biter. Üstüne tıkla.", start: () => V.focus(E.leaderOf(Game.state, 0).hex), done: (s) => Game.selected === E.leaderOf(s, 0)?.id },
-    { title: "Asker topla", text: "Önderin iç kalede. <kbd>R</kbd> tuşuna bas ya da <b>Asker Topla</b> düğmesine tıkla. En az üç asker al: mızrakçı düşmanı durdurur, okçu uzaktan vurur.", done: (s) => mine(s).length >= 4 },
+    { title: "Asker topla", text: "Önderin iç kalede. <kbd>R</kbd> tuşuna bas ya da alttaki <b>Asker</b> düğmesine tıkla. En az üç asker al: mızrakçı düşmanı durdurur, okçu uzaktan vurur.", done: (s) => mine(s).length >= 4 },
     { title: "Turu bitir", text: "Yeni askerler bu tur yürüyemez. <b>Turu Bitir</b> düğmesine ya da <kbd>Boşluk</kbd> tuşuna bas.", done: (s) => s.turn >= 2 && s.side === 0 && !Game.busy },
     { title: "Köy al", text: "Köyler altın verir ve yaralıları iyileştirir. Bir askerine tıkla, aydınlanan hex'lerden köye en yakın olana yürü. Bir köyü ele geçir.", done: (s) => E.economy(s, 0).villages >= 1 },
     { title: "Tehlikeyi gör", text: "Yakında bir ork belirdi! <kbd>T</kbd> tuşuna bas: turuncu yerler, düşmanın gelecek tur vurabileceği hex'lerdir.",
@@ -31,7 +31,8 @@
       },
       done: () => Game.threatOn },
     { title: "Saldır", text: "Askerini seç, kırmızı çerçeveli düşmana tıkla. Pencere sana isabet şansını ve olası sonuçları gösterir. Yetişemiyorsan yaklaş ve turu bitir.", done: (s) => s.stats[0].damage > 0 },
-    { title: "Arazi ve saat", text: "Vurulma şansın durduğun yere bağlı: ovada %60, ormanda %50, kalede %40. İnsanlar gündüz, orklar gece %25 fazla vurur. Sağdaki güneş çubuğuna bak.", button: "Anladım" },
+    { title: "Arazi ve saat", text: "Vurulma şansın durduğun yere bağlı: ovada %60, ormanda %50, kalede %40. İnsanlar gündüz, orklar gece %25 fazla vurur. Üstteki gün çizelgesine bak.", button: "Anladım" },
+    { title: "Savunmaya geç", text: "Bir askerini seç, <kbd>H</kbd> tuşuna ya da alttaki <b>Savun</b> düğmesine bas. Saldırmaktan vazgeçer, sıradaki turuna kadar %20 az hasar alır. Atlıların hücumu da ona iki kat vurmaz.", done: (s) => mine(s).some((u) => u.brace) },
     { title: "Önder gücü", text: "<kbd>P</kbd> tuşu önderinin özel gücünü kullanır. Seninki <b>Sancak Çağrısı</b>: yakındaki askerler bu tur %25 fazla vurur. Dene! Henüz dolmadıysa bir tur bekle.",
       start: () => { powerAt = Game.state.sides[0].powerReady; }, done: (s) => s.sides[0].powerReady !== powerAt },
     { title: "Artık komutansın", text: "Bundan sonrası senin. Nehrin karşısındaki ork reisini öldürürsen eğitim biter. İstediğin zaman menüden çıkabilirsin.", button: "Savaşa Devam" },
@@ -44,7 +45,7 @@
       Tutorial.stop();
       await Game.enterGame(E.newGame({
         map: { id: "egitim", name: "Eğitim Alanı", theme: "yaz", w: 25, h: 17, seed: 14, forest: 0.2, rock: 0.16, keep: [0.16, 0.5], villages: [[0.26, 0.36], [0.28, 0.7]], design: [
-          ["nehir", 1.4, [[0.54, -0.05], [0.48, 0.24], [0.5, 0.5]], { deep: 0.3 }], ["orman", 2.0, [[0.3, 0.14], [0.36, 0.2]]], ["tepe", 1.6, [[0.34, 0.8]]], ["yol", 0, ["kale", "orta"]]] }, difficulty: "kolay", weather: false, relics: false,
+          ["nehir", 1.4, [[0.54, -0.05], [0.48, 0.24], [0.5, 0.5]], { deep: 0.3 }], ["orman", 2.0, [[0.3, 0.14], [0.36, 0.2]]], ["tepe", 1.6, [[0.34, 0.8]]], ["yol", 0, ["kale", "orta"]]] }, difficulty: "kolay", omens: false, weather: false, relics: false,
         sides: [{ faction: "human", controller: "human", gold: 110 }, { faction: "orc", controller: "ai", gold: 24 }],
       }));
       Tutorial.active = true;

@@ -2329,6 +2329,10 @@
     focusLens(dt);
     Lens.render(renderer, scene, camera, View.stage ? null : hud);
     View.frames += 1;
+    if (warming && ++warming.frames > 3) {
+      scene.remove(warming);
+      warming = null;
+    }
     adaptQuality(dt);
   }
 
@@ -2528,12 +2532,37 @@
     window.Sky.init(scene);
     FX.update(0, 0, 600);
     FX.warm();
+    warmUp();
     window.addEventListener("resize", resize);
     canvas.addEventListener("webglcontextlost", () => View.onLost?.());
     // three.js kendi iç durumunu bu olayda yeniler; dünyayı ondan sonra kurarız.
     canvas.addEventListener("webglcontextrestored", () => setTimeout(revive, 0));
     setGraphics(graphics);
     resize();
+  }
+
+  /**
+   * Savaşta ilk kez görünecek her malzeme yükleme ekranındayken bir kare çizilir: gölgelendirici derlemesi oyunu duraksatmaz.
+   * Birim malzemelerinin birer eşi hep elde kalır ki harita değişince program silinip yeniden derlenmesin.
+   */
+  let warming = null;
+  function warmUp() {
+    warming = new THREE.Group();
+    const first = Object.keys(E.TYPES).find((type) => F.index[E.TYPES[type].model]);
+    for (const veiled of [false, true]) {
+      const material = F.heroMaterial(color("#888888"));
+      material.transparent = veiled;
+      const { mesh } = F.build(E.TYPES[first].model, material, 1);
+      warming.add(mesh);
+    }
+    for (const kind of ["arrow", "firearrow", "spear", "knife", "axe", "shuriken", "gun", "boulder", "net", "web", ...Object.keys(ORBS)]) warming.add(makeProjectile(kind));
+    warming.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.1, 0), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+    warming.add(new THREE.Mesh(new THREE.RingGeometry(0.5, 1, 8), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    warming.add(window.Sky.sample());
+    warming.traverse((object) => { object.frustumCulled = false; });
+    warming.scale.setScalar(0.0005);
+    warming.frames = 0;
+    scene.add(warming);
   }
 
   /** Ekran kartı bağlamı düşüp geri geldiğinde çizilen her şeyi baştan kurar; savaşın durumu değişmez. */

@@ -225,6 +225,14 @@
     live.add(entry);
     return mesh;
   }
+  // Her gölgelendiriciden bir malzeme elde tutulur: program bellekte kalır, aynı efekt her doğduğunda yeniden derlenmez.
+  const held = new Map();
+  function release(material) {
+    if (!material) return;
+    const key = `${material.type}|${material.side}|${material.blending}|${Boolean(material.map)}|${material.fragmentShader || ""}`;
+    if (!held.has(key)) held.set(key, material);
+    else if (held.get(key) !== material) material.dispose();
+  }
   const keep = new Set();
   const lasting = (geometry) => {
     keep.add(geometry);
@@ -787,7 +795,7 @@
       scene.remove(entry.mesh);
       entry.mesh.traverse((object) => {
         if (object.geometry && !keep.has(object.geometry)) object.geometry.dispose();
-        object.material?.dispose();
+release(object.material);
       });
     }
   }

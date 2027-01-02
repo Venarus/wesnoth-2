@@ -104,6 +104,13 @@
     id: null,
     get grade() { return now ? now.grade : null; },
     init(target) { scene = target; },
+    /** Bütün gök olaylarının parçacıkları bir arada: yükleme sırasında bir kez çizilip ısıtılır. */
+    sample() {
+      const group = new THREE.Group();
+      for (const look of Object.values(LOOKS)) group.add(makeDrift(look.drift));
+      group.add(makeStreaks(4));
+      return group;
+    },
     /** Gökte bir olay başlar ya da biter; geçiş yumuşaktır. */
     set(id, instant = false) {
       if (id === Sky.id) return;

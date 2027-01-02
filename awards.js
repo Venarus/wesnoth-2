@@ -31,13 +31,18 @@
     orksonu: ["orc", "Sürünün Anası", "Ork senaryosunu bitir."],
     cucesonu: ["dwarf", "Dağın Çocukları", "Cüce senaryosunu bitir."],
     zindan: ["kapi", "Dipten Dönen", "Zindan Seferi'nde en dipteki devi yen."],
-    av: ["canavar", "Üç Post", "Canavar Avı'nda üç devin her birini avla.", 3],
+    av: ["canavar", "Üç Post", "Canavar Avı'nda üç ayrı dev avla.", 3],
+    besdev: ["canavar", "Beş Post", "Canavar Avı'nda beş devin her birini avla.", 5],
     tepe: ["harita", "Tepenin Sahibi", "Tepeyi Tut savaşını kazan."],
     bayrak: ["bayrak", "Eli Çabuk", "Bayrak Kapmaca'yı kazan."],
     son: ["birlik", "Son Kalan", "Son Kalan savaşını kazan."],
     buyucu: ["kitap", "Kitap Kurdu", "Savaşlarda 20 büyü yap.", 20],
     gedik: ["kale", "Gedik", "Bir suru ya da kapıyı yık."],
     kaptan: ["sandik", "Kaptan", "Bir gemi kur."],
+    destan: ["kupa", "Destan Olan", "Bir askerin üç yiğitlik nişanı taşısın."],
+    mimar: ["koy", "Taş Üstüne Taş", "Köylerine 15 yapı kur.", 15],
+    gokbilge: ["yildiz", "Gök Bilgesi", "Beş gök olayının hepsini yaşa.", 5],
+    kanliay: ["ay", "Kanlı Ayın Altında", "Kanlı Ay sürerken beş düşman devir.", 5],
   };
   const ENDINGS = { sancak: "sancaksonu", tac: "tacsonu", kulsuru: "orksonu", daginalti: "cucesonu" };
 
@@ -89,6 +94,7 @@
         earn("ilkkan", book);
         count("yuzdusman", 1, book);
         if (winner.hp === 1) earn("kilpayi", book);
+        if (window.Nizam.omenAt(state) === "kanli") count("kanliay", 1, book);
         if (event.loser.leader) {
           count("onder", 1, book);
           if (E.todAt(state.turn).bonus < 0) earn("gece", book);
@@ -102,11 +108,20 @@
         if (unit.level >= 3) earn("usta", book);
         if (state.units.filter((u) => mine(u.side) && u.level >= 3 && !u.leader).length >= 3) earn("ordu3", book);
       }
-    } else if (event.type === "chest" && event.relic !== "gold") {
+    } else if (event.type === "chest" && !["gold", "yildiz"].includes(event.relic)) {
       const unit = E.unitById(state, event.id);
       if (unit && mine(unit.side)) count("yadigar", 1, book);
     } else if (event.type === "power" && mine(event.side)) count("guc", 1, book);
     else if (event.type === "cast" && mine(event.side)) count("buyucu", 1, book);
+    else if (event.type === "build" && mine(event.side)) count("mimar", 1, book);
+    else if (event.type === "honor") {
+      const unit = E.unitById(state, event.id);
+      if (unit && mine(unit.side) && unit.honors.length >= 3) earn("destan", book);
+    } else if (event.type === "omen") {
+      book.sky = [...new Set([...(book.sky || []), event.omen])];
+      book.count.gokbilge = book.sky.length;
+      if (book.sky.length >= LIST.gokbilge[3]) earn("gokbilge", book);
+    }
     else if (event.type === "wreck" && event.broke && "qt".includes(event.letter)) {
       const unit = E.unitById(state, event.id);
       if (unit && mine(unit.side)) earn("gedik", book);
@@ -134,7 +149,9 @@
     if (state.mode?.kind === "av") {
       book.hunted = [...new Set([...(book.hunted || []), state.mode.beast])];
       book.count.av = book.hunted.length;
+      book.count.besdev = book.hunted.length;
       if (book.hunted.length >= 3) earn("av", book);
+      if (book.hunted.length >= 5) earn("besdev", book);
     } else if (LIST[state.mode?.kind]) earn(state.mode.kind, book);
     if (state.dungeon && state.sides[1].boss) earn("zindan", book);
     book.count.herordu = book.won.length;

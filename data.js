@@ -503,14 +503,14 @@
   // aiIncome: ordu bilgisayardayken tur başına ek altın (denge denemelerinden)
   const FACTIONS = {
     human: {
-      name: "Krallık Sancağı", people: "İnsanlar", leader: "lieutenant", aiIncome: 7, color: "#2f6fe0", leaderName: "Aldric", castle: "stone", village: "village_human",
+      name: "Krallık Sancağı", people: "İnsanlar", leader: "lieutenant", aiIncome: 6, color: "#2f6fe0", leaderName: "Aldric", castle: "stone", village: "village_human",
       note: "Her göreve uygun bir askeri olan dengeli ordu. Gündüz saldır, gece surlara çekil.",
       power: { id: "banner", name: "Sancak Çağrısı", cooldown: 4, note: "3 hex içindeki dostların bu tur %25 fazla vurur." },
       recruits: { spearman: 4, bowman: 2, mage: 2.2, heavy: 1.2, cavalry: 1.5, horseman: 0.8, fencer: 1.3, merman: 0.5 },
       names: ["Edren", "Corwin", "Halric", "Bram", "Osric", "Tomlin", "Garet", "Wystan", "Rowan", "Leof", "Merek", "Doran", "Alwin", "Sefton", "Hugo", "Perrin", "Cadoc", "Ivor"],
     },
     orc: {
-      name: "Kızıl Pala Sürüsü", people: "Orklar", leader: "ruler", aiIncome: 3, color: "#d0312d", leaderName: "Gorzhak", castle: "wood", village: "village_orc",
+      name: "Kızıl Pala Sürüsü", people: "Orklar", leader: "ruler", aiIncome: 1, color: "#d0312d", leaderName: "Gorzhak", castle: "wood", village: "village_orc",
       note: "Ucuz, kalabalık ve öfkeli. Gündüzü atlat, geceyi bekle, sonra ez.",
       power: { id: "warcry", name: "Savaş Narası", cooldown: 4, note: "3 hex içindeki dostlar bu tur 2 hareket kazanır." },
       recruits: { grunt: 4.5, troll: 2.2, wolfrider: 1.2, orcarcher: 1.8, assassin: 1.6, goblin: 1.4 },
@@ -524,14 +524,14 @@
       names: ["Aelar", "Faelyn", "Loriel", "Thalion", "Sylas", "Elowen", "Caelum", "Miriel", "Nithral", "Eryndor", "Vaelis", "Ithilwen", "Orophin", "Saelia", "Taelor"],
     },
     undead: {
-      name: "Kara Taç Lejyonu", people: "Ölümsüzler", leader: "necromancer", aiIncome: 8, color: "#8a5cd0", leaderName: "Malakar", castle: "stone", tint: "#8d84a0", village: "village_undead",
+      name: "Kara Taç Lejyonu", people: "Ölümsüzler", leader: "necromancer", aiIncome: 7, color: "#8a5cd0", leaderName: "Malakar", castle: "stone", tint: "#8d84a0", village: "village_undead",
       note: "Yorulmaz, korkmaz, zehirlenmez. Öldürdüğün düşman senin safında kalkar.",
       power: { id: "raise", name: "Mezar Çağrısı", cooldown: 5, note: "Önderin çevresinde 2 yürüyen ceset kalkar." },
       recruits: { skeleton: 3.2, skelarcher: 2, ghoul: 1.6, adept: 2.2, ghost: 1, bat: 1, corpse: 1.6, skelrider: 1.2 },
       names: ["Mortis", "Vexar", "Nulgath", "Sorn", "Draugen", "Karth", "Zareth", "Morvain", "Ulric", "Shade", "Grimwald", "Ossian", "Thanis", "Vorr"],
     },
     dwarf: {
-      name: "Demirdağ Birliği", people: "Cüceler", leader: "dwarflord", aiIncome: 0, color: "#e08a22", leaderName: "Thrain", castle: "stone", tint: "#c9b48c", village: "village_dwarf",
+      name: "Demirdağ Birliği", people: "Cüceler", leader: "dwarflord", aiIncome: 3, color: "#e08a22", leaderName: "Thrain", castle: "stone", tint: "#c9b48c", village: "village_dwarf",
       note: "Yavaş ama yıkılmaz. Tepeyi tut, düşman sana gelsin, tüfekler konuşsun.",
       power: { id: "stoneskin", name: "Taş Deri", cooldown: 4, note: "3 hex içindeki dostlar bir sonraki turuna kadar %25 az hasar alır." },
       recruits: { dwarffighter: 3.6, thunderer: 2.2, guardsman: 1.2, ulfserker: 1.2, gryphon: 1, dwarfscout: 1.1, thief: 1.4 },
@@ -548,7 +548,7 @@
 
   Object.assign(FACTIONS, {
     naga: {
-      name: "Derinler Hanedanı", people: "Nagalar", leader: "nagaqueen", aiIncome: 3, color: "#c23b8f", leaderName: "Sshyrra", castle: "stone", tint: "#8fb5a4", village: "village_naga",
+      name: "Derinler Hanedanı", people: "Nagalar", leader: "nagaqueen", aiIncome: 4, color: "#c23b8f", leaderName: "Sshyrra", castle: "stone", tint: "#8fb5a4", village: "village_naga",
       note: "Suyun ve bataklığın sahipleri. Karada savaşma, düşmanı kıyıya çek.",
       power: { id: "tide", name: "Gelgit", cooldown: 4, note: "3 hex içindeki dostları 8 iyileştirir, zehri temizler." },
       recruits: { nagawarrior: 3.4, nagahunter: 2.2, nagawitch: 1.6, mermaid: 1.3, merman: 0.6, crab: 1.8, saurian: 1.2 },
@@ -562,14 +562,14 @@
       names: ["Kasım", "Yusra", "Tarık", "Zehra", "Selman", "Leyla", "Harun", "Nesim", "Rüstem", "Adem", "Melike", "Bahadır", "Sinan", "Emine"],
     },
     frost: {
-      name: "Ayaz Klanları", people: "Buz Halkı", leader: "frostjarl", aiIncome: 4, color: "#8cc6ea", leaderName: "Hrimgar", castle: "wood", tint: "#c4d6e0", village: "village_dwarf",
+      name: "Ayaz Klanları", people: "Buz Halkı", leader: "frostjarl", aiIncome: 2, color: "#8cc6ea", leaderName: "Hrimgar", castle: "wood", tint: "#c4d6e0", village: "village_dwarf",
       note: "Şafakta ve alacakaranlıkta vurur. Buzda yürür, dağda saklanır; ateşin yanına yaklaşma.",
       power: { id: "blizzard", name: "Kış Nefesi", cooldown: 5, note: "3 hex içindeki düşmanlara 5 soğuk hasarı verip yavaşlatır, yakındaki suyu dondurur." },
       recruits: { klansman: 3.6, snowhunter: 2.2, icewitch: 1.5, bearrider: 1.4, youngyeti: 1.8, snowwolf: 1.1, mammoth: 0.8 },
       names: ["Eirik", "Sigrun", "Halvard", "Ylva", "Torvald", "Astrid", "Bjarke", "Runa", "Ivar", "Solveig", "Skadi", "Gunnar", "Frode", "Inga"],
     },
     japan: {
-      name: "Doğan Güneş Sancağı", people: "Japonlar", leader: "daimyo", aiIncome: 4, color: "#e75a7c", leaderName: "Hayato", castle: "stone", tint: "#e9e2d6", village: "village_japan",
+      name: "Doğan Güneş Sancağı", people: "Japonlar", leader: "daimyo", aiIncome: 2, color: "#e75a7c", leaderName: "Hayato", castle: "stone", tint: "#e9e2d6", village: "village_japan",
       note: "Gündüz savaşır, az ama ağır vurur. Samuray yavaştır, onu öne al; kitsune haritayı açar, ninja geceyi bekler.",
       power: { id: "bushido", name: "Bushido Yemini", cooldown: 5, note: "3 hex içindeki dostlar bir sonraki turuna kadar ilk darbeyi vurur ve %15 fazla hasar verir." },
       recruits: { samurai: 3, yumi: 2.6, yaririder: 1.6, ninja: 1.8, kitsune: 1, jorogumo: 1.5, oni: 1.3 },

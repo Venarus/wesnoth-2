@@ -4,6 +4,10 @@ Windows uygulaması olarak ve tarayıcıda oynanan, sıra tabanlı 3D fantastik 
 
 ![Savaş](ekran/savas.png)
 
+| Kanlı Ay | Yıldız Yağmuru |
+| --- | --- |
+| ![Kanlı Ay](ekran/kanli_ay.png) | ![Yıldız Yağmuru](ekran/yildiz.png) |
+
 ## Oynamak
 
 **PC uygulaması (Windows):** [Son sürüm](https://github.com/Venarus/wesnoth-2/releases/latest) sayfasından indir. `Wesnoth2-Kurulum-….exe` kurar ve kendisini günceller, `Wesnoth2-Tasinabilir-….exe` kurmadan açar. <kbd>F11</kbd> tam ekran yapar. Uygulamadaki ve tarayıcıdaki oyuncular aynı odada oynayabilir; kayıtları ise ayrıdır.
@@ -41,17 +45,20 @@ docker compose up -d
 
 - `DOMAIN`, sunucunun IP adresine yönlenmiş bir alan adı olmalı. Alan adın yoksa `203.0.113.7` adresi için `203-0-113-7.sslip.io` yazabilirsin.
 - Güvenlik duvarında **80** ve **443** açık olmalı. HTTPS şarttır; tarayıcılar odaların şifrelemesine yalnız https sayfalarında izin verir.
-- Güncelleme: `docker compose pull && docker compose up -d`. Belirli bir sürüm için `.env` dosyasına `SURUM=4.0.0` ekle.
+- Güncelleme: `docker compose pull && docker compose up -d`. Belirli bir sürüm için `.env` dosyasına `SURUM=5.0.0` ekle.
 - Oyun `https://alanadın` adresinde açılır; odadaki davet bağlantısını açan arkadaşın kurulum yapmadan girer. PC uygulamasında **Ayarlar → Kendi oda sunucun** kutusuna aynı adı yazarsan uygulama da bu sunucuyu kullanır.
 - Sunucunu dışarıdan sınamak için depoda: `node testler/sunucu_dene.js oyun.alanadin.com`
 
 ## İçinde neler var
 
-- 10 ordu, 208 birim (hepsinin kendi modeli ve yüzü), dallanan gelişim yolları, 12 yadigâr. İnsanlar, orklar, elfler, ölümsüzler, cüceler, ejderler, nagalar, Çöl Halkı, Buz Halkı ve Japonlar
+- 10 ordu, 238 birim (hepsinin kendi modeli, yüzü, duruşu, silah izi ve bitirici vuruşu), dallanan gelişim yolları, 12 yadigâr. İnsanlar, orklar, elfler, ölümsüzler, cüceler, ejderler, nagalar, Çöl Halkı, Buz Halkı ve Japonlar
 - Dört senaryo, 30 bölüm: "Üç Sancak", "Kara Taç", orkların gözünden "Külün Sürüsü", cücelerin gözünden "Dağın Altı"
 - **Fetih:** 30 bölgeli diyar; binalar, elçiler, barış ve ittifak, mevsimler, olaylar, denizden çıkarma. Tek başına ya da arkadaşınla aynı diyarda
+- **Gök olayları:** Kanlı Ay, Yıldız Yağmuru, Güneş Tutulması, Altın Şafak, Hasat Günü. Gelecekleri saat gün çizelgesinde önceden görünür, ışığı ve kuralları değiştirir
+- **Yiğitlik nişanı:** düşman deviren asker nişan ve unvan kazanır, savaştan savaşa taşır
+- **Köy yapıları** (değirmen, okçu kulesi, şifahane) ve **savunma duruşu**
 - **Zindan Seferi:** kahramanın ve beş askerinle sekiz kat; savaş, tuzak, bilmece, tüccar ve en dipte bir dev
-- **Hızlı Savaş** (tepeyi tut, bayrak kapmaca, son kalan) ve **Canavar Avı**
+- **Hızlı Savaş** (tepeyi tut, bayrak kapmaca, son kalan) ve beş devli **Canavar Avı**
 - **Kendi Ordun:** birimlerini, önderini, rengini ve armasını seçtiğin ordu; odada da oynanır
 - **Kahraman:** üç yollu yetenek ağacı, kuşanılan 21 eşya, dokuz büyülük kitap
 - Yıkılan kapı, sur ve köprüler; mancınık, gemiler, yayılan yangın, donan sular
@@ -61,7 +68,7 @@ docker compose up -d
 - Silaha göre vuruşlar, ölüm sahneleri ve zafer duruşları; gerçek silah, yaratık ve çevre kayıtları
 - Tek Savaş'ta 2–8 ordu ve takımlar; odada takımlar, ortak senaryo, sohbet, tur süresi, izleyici, kopunca geri dönme
 - Savaş sisi, kara örtü, gece-gündüz, hava, önder güçleri, taşa çevirme, ışınlanma, pusu ve daha fazlası
-- Sağ tık menüsü, planlama modu, birkaç turluk hedef verme, savaş tekrarı (kodla paylaşılır), istatistikler, 32 başarım, değiştirilebilir kısayollar
+- Sağ tık menüsü, planlama modu, birkaç turluk hedef verme, savaş tekrarı (kodla paylaşılır), istatistikler, 37 başarım, değiştirilebilir kısayollar
 - Harita ve senaryo editörü, topluluk içeriği
 - Düşük, orta, yüksek ve otomatik grafik ayarı
 - Oyunun kendi bestesi 4 uzun parça, zafer ve yenilgi ezgileri
@@ -77,12 +84,12 @@ docker compose up -d
 | --- | --- |
 | `engine.js`, `data.js` | Kurallar, birim ve harita verileri |
 | `ai.js` | Bilgisayarın aklı |
-| `saha.js` | Büyüler, kuşatma, gemiler, yangın, dev canavarlar |
-| `motion.js` | Vuruş, ölüm ve zafer hareketleri |
+| `saha.js`, `nizam.js` | Büyüler, kuşatma, gemiler, yangın, dev canavarlar; gök olayları, nişanlar, köy yapıları, savunma |
+| `motion.js`, `ruh.js` | Vuruş, ölüm ve zafer hareketleri; her birimin kendi duruşu, izi ve bitirici vuruşu |
 | `kahraman.js`, `fetih.js`, `zindan.js`, `oyunlar.js`, `ordum.js`, `gunluk.js`, `isci.js` | Yetenek ağacı ve eşyalar, Fetih, Zindan Seferi, hızlı savaş ve av, kendi ordun, günün savaşı ve arka plan hesabı |
 | `ikon.js` | Simgeler ve ordu armaları |
 | `world.js`, `kopru.js`, `izler.js`, `textures.js` | Arazi: zemin, su, bitki örtüsü, yapılar, köprüler, yıkıntılar; Blender'da çizilen dokular |
-| `view.js`, `figures.js`, `vfx.js` | Birimler, canlandırma, ışık, efektler |
+| `view.js`, `figures.js`, `vfx.js`, `mercek.js`, `gok.js` | Birimler, canlandırma, efektler, görüntü işleme (HDR, parlama, temas gölgesi), gök olaylarının ışığı |
 | `ui.js`, `menu.js`, `sagtik.js`, `tutorial.js`, `stats.js`, `awards.js`, `replay.js` | Arayüz, eğitim, istatistik, başarım, tekrar |
 | `campaign.js`, `campaign2.js` | Senaryolar |
 | `editor.js`, `community.js`, `topluluk/` | Editör ve topluluk içeriği |
@@ -93,7 +100,7 @@ docker compose up -d
 | `Dockerfile`, `docker-compose.yml`, `sunucu/docker/` | Web sunucusu |
 | `testler/` | Kural ve bağlantı testleri |
 | `models-*.js` | Oyunun okuduğu paketlenmiş modeller |
-| `karakterler.blend` | Modeller Blender'da: kemikli karakterler, doğa ve yapılar, doku sahnesi (Buz Halkı, Japonlar, gemiler ve devler yalnız `kaynak/` içindedir) |
+| `karakterler.blend` | Modeller Blender'da: iskeletli ve savaş duruşunda 238 karakter, doğa ve yapılar, pişirme atölyesi, doku sahnesi |
 | `kaynak/` | Modelleri, dokuları ve müziği üreten Python betikleri |
 | `sunucu/sunucu.ps1` | Kurulum istemeyen küçük Windows web sunucusu |
 
@@ -119,6 +126,14 @@ Modelleri değiştirmek için `kaynak/` içindeki betikleri düzenle (numpy ve s
 ```
 python kaynak/uret.py modeller spearman knight oak1      istediğin modelleri üretir
 python kaynak/paketle.py kaynak modeller models.js       klasördeki bütün modelleri paketler
+```
+
+Paketlemeden önce modeller Blender'da gök ışığıyla pişirilir (kıvrımlar koyulaşır, tepeler aydınlanır). `karakterler.blend` içinde Python konsoluna:
+
+```
+exec(open("kaynak/atolye.py", encoding="utf-8").read())
+hazirla()
+isle(["spearman", "knight"], "modeller")
 ```
 
 Zemin dokuları `kaynak/dokular.py` ile Blender'da çizilir. Müzik için `kaynak/muzik.py` içindeki notaları düzenle, sonra:

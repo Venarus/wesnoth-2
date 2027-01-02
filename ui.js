@@ -520,6 +520,10 @@
         <div><b>Uzak hedef</b>Birimi seçip ulaşamadığı bir yere tıklarsan yola çıkar, sonraki turlarda kendi yürür. Yakında düşman görünce durur.</div>
         <div><b>Planlama</b>${kbd("plan")} ile hamlelerini önce deneyip sırala, sonra hepsini birden uygula.</div>
         <div><b>Sadık askerler</b>Senaryolarda sana katılanlar sadıktır: bakım gideri istemezler.</div>
+        <div><b>Savunma</b>${kbd("brace")} ile birimin saldırmak yerine siper alır: sıradaki turuna kadar %20 az hasar yer, hücum ona iki kat vurmaz.</div>
+        <div><b>Gök olayları</b>Kimi gün gökte bir işaret belirir. Ne zaman geleceği üstteki gün çizelgesinde yazar: Kanlı Ay'da gece iki kat tehlikelidir, Altın Şafak herkesi iyileştirir.</div>
+        <div><b>Yiğitlik nişanı</b>İki, beş ve dokuz düşman deviren asker nişan kazanır. Künyesinden iki nişandan birini seçersin, savaştan savaşa taşır.</div>
+        <div><b>Köy yapıları</b>Köyünde duran askerine sağ tıkla: değirmen altın, okçu kulesi ok, şifahane can verir. Köyü alan yapısını da alır.</div>
         <div><b>Önder gücü</b>${kbd("power")} ile kullanılır, her ordununki farklıdır, birkaç turda bir yenilenir.</div>
         <div><b>Yadigârlar</b>Parlayan sandığa giren birim kalıcı bir eşya bulur. Her birim bir eşya taşır, fazlası altın olur.</div>
         <div><b>Kahraman</b>Senaryolarda ve Fetih'te her zafer önderine bir yetenek puanı ve bir parça ganimet getirir. Puanları ağaca dağıt, eşyaları kuşan.</div>
@@ -615,7 +619,7 @@
         .map(([hp, p]) => `<div class="dagilim ${hp === 0 ? "olum" : ""}"><span>${hp === 0 ? "ölür" : hp}</span><i style="width:${Math.max(2, p * 100)}%"></i><span>${percent(p)}</span></div>`).join("");
     };
     const notes = (info) => (info.notes.length ? `<small>${info.notes.join(" · ")}</small>` : "");
-    const card = (unit, at, right) => `<div class="taraf2 ${right ? "sag" : ""}"><img class="portre" src="${V.portrait(unit.type, unit.side)}" alt=""><div><b>${typeOf(unit).name}</b><br>${unit.hp}/${unit.maxHp} can<br><small>${E.TERRAIN[E.MAP[at]].name}, savunma %${E.defense(unit, at)}</small></div></div>`;
+    const card = (unit, at, right) => `<div class="taraf2 ${right ? "sag" : ""}" style="--renk:${sideOf(unit.side).color}"><img src="${V.portrait(unit.type, unit.side, true)}" alt=""><div><b>${typeOf(unit).name}</b><span>${unit.name}${unit.brace ? ", savunmada" : ""}</span><div class="cubuk" style="--r:${unit.hp > unit.maxHp * 0.6 ? "#5fb84a" : unit.hp > unit.maxHp * 0.33 ? "#dda630" : "#dd4a34"}"><div style="width:${unit.hp / unit.maxHp * 100}%"></div></div><small>${unit.hp}/${unit.maxHp} can<br>${E.TERRAIN[E.MAP[at]].name}, savunma %${E.defense(unit, at)}</small></div></div>`;
 
     return new Promise((resolve) => {
       const draw = () => {
@@ -867,12 +871,15 @@
     return `<svg class="cizelge" viewBox="0 0 300 50" aria-hidden="true"><defs>${WATCH.map(([top, low], i) => `<linearGradient id="nobet${i}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient>`).join("")}</defs><path d="M26 25H274" stroke="#8a6d3f" stroke-width="1.3"/>${cells.join("")}${marks}</svg>`;
   }
 
+  /** Rengin parlaklığı, 0..1: üstündeki yazı koyu mu açık mı olsun. */
+  const shineOf = (tone) => [0.3, 0.59, 0.11].reduce((sum, weight, i) => sum + weight * parseInt(tone.slice(1 + i * 2, 3 + i * 2), 16) / 255, 0);
+
   function drawTop() {
     const side = viewer();
     const eco = E.economy(state, side);
     const turn = sideOf(state.side);
     document.documentElement.style.setProperty("--taraf", sideOf(side).color);
-    document.documentElement.style.setProperty("--taraf-yazi", Icon.inkOn(sideOf(side).color) === "#2a1a0e" ? "#1d150b" : "#ffffff");
+    document.documentElement.style.setProperty("--taraf-yazi", shineOf(sideOf(side).color) > 0.68 ? "#1d150b" : "#ffffff");
     $("u-ordu").style.setProperty("--renk", turn.color);
     $("u-ordu").innerHTML = `${Icon.crest(state.sides[state.side].faction, turn.color)}<b>${turn.name}</b>`;
     $("u-ordu").title = `Sıra: ${turn.name}`;
@@ -1058,7 +1065,7 @@
     $("dugmeler").style.setProperty("--kac", shown.length);
     $("d-bitir").disabled = !active;
     $("d-bitir").title = keyName(keyOf("end"));
-    $("d-bitir").innerHTML = `${Icon.svg(isHumanTurn() ? "tik" : "tur")}<span>${isHumanTurn() ? "Turu Bitir" : "Bekle"}</span>${active && waiting ? `<small>${waiting} bekliyor</small>` : ""}`;
+    $("d-bitir").innerHTML = `${Icon.svg(isHumanTurn() ? "tik" : "tur")}<span>${isHumanTurn() ? "Turu Bitir" : "Bekle"}</span>${active && waiting ? `<small>${waiting} bekliyor</small>` : !isHumanTurn() && !watching() && state.winner === null ? "<small>Boşluk: hızlı</small>" : ""}`;
     $("plan").hidden = !plan;
     if (plan) $("plan-yazi").textContent = plan.steps.length ? `${plan.steps.length} hamle sırada` : "Birimlerini oynat, hamleler sıraya girer.";
   }
@@ -2782,7 +2789,7 @@
     /** Sıra başkasındayken biraz daha hızlı; Boşluk basılıyken dört kat. */
     const hurry = () => {
       const waiting = playing && !replay && !isHumanTurn();
-      V.rush = waiting ? (keys.has(" ") ? 4 : 1.25) : 1;
+      V.rush = waiting ? (keys.has(" ") ? 4 : 1.5) : 1;
     };
 
     let minimapClock = 0;
