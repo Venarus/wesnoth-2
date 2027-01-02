@@ -653,6 +653,8 @@
     const { mode = "savas" } = room.set;
     $("oda-sayi").innerHTML = `<b>${people}</b> kişi · <b>${list.length}</b> ordu${Net.way === "aktarma" ? '<small title="İki internet hattı birbirine doğrudan ulaşamadığı için mesajlar şifreli olarak aktarma sunucusundan geçiyor.">aktarmalı bağlantı</small>' : ""}`;
 
+    // Az kişiyken her oyuncu boydan sancak olur, kalabalıkta küçük karta iner.
+    $("oda-koltuklar").classList.toggle("genis", room.seats.length <= 4);
     $("oda-koltuklar").innerHTML = room.seats.map((seat) => {
       const faction = E.FACTIONS[seat.faction];
       const tools = Net.host && !seat.host

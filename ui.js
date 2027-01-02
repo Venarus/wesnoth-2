@@ -1497,7 +1497,7 @@
     const { BUILDS } = window.Nizam;
     const { gold } = state.sides[state.side];
     openWindow(`<h2>Köye Yapı Kur</h2><p>Kasanda <b>${gold}</b> altın var. Her köye tek yapı kurulur; köyü alan yapısını da alır.</p>
-      <div class="yapilar">${Object.entries(BUILDS).map(([id, plan]) => `<button data-yapi="${id}" ${gold < plan.cost ? "disabled" : ""}>${Icon.svg(plan.icon)}<b>${plan.name}</b><span>${plan.note}</span><em>${plan.cost} altın</em></button>`).join("")}</div>
+      <div class="koy-yapilari">${Object.entries(BUILDS).map(([id, plan]) => `<button data-yapi="${id}" ${gold < plan.cost ? "disabled" : ""}>${Icon.svg(plan.icon)}<b>${plan.name}</b><span>${plan.note}</span><em>${plan.cost} altın</em></button>`).join("")}</div>
       <div class="eylemler"><button id="y-vazgec">Vazgeç</button></div>`);
     on("[data-yapi]", (button) => {
       closeWindow();
