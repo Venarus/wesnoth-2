@@ -8,6 +8,8 @@
   const World = window.World;
   const Motion = window.Motion;
   const Scars = window.Scars;
+  const Soul = window.Soul;
+  const Lens = window.Lens;
   const { WATER, REGION, clamp, color, cellAt, hexX, hexZ, heightAt, cornerOffset, embers } = World;
   const S3 = Math.sqrt(3);
   const shared = F.shared;
@@ -128,9 +130,9 @@
 
   // ratio: ekran çözünürlüğünün üst sınırı; floor: kare hızı düşünce inilebilecek en az pay; shadow: gölge haritası (0: yok)
   const LEVELS = {
-    dusuk: { ratio: 0.85, floor: 0.6, shadow: 0, grass: 0, coarse: 1, far: 0.8, sparks: 0.4, aura: false },
-    orta: { ratio: 1.15, floor: 0.6, shadow: 1024, grass: 0.45, coarse: 0, far: 0.85, sparks: 0.75, aura: true },
-    yuksek: { ratio: 2, floor: 0.7, shadow: 2048, grass: 1, coarse: 0, far: 1.2, sparks: 1, aura: true },
+    dusuk: { ratio: 0.85, floor: 0.6, shadow: 0, grass: 0, coarse: 1, far: 0.8, sparks: 0.4, aura: false, lens: 0 },
+    orta: { ratio: 1.15, floor: 0.6, shadow: 1024, grass: 0.45, coarse: 0, far: 0.85, sparks: 0.75, aura: true, lens: 1 },
+    yuksek: { ratio: 2, floor: 0.7, shadow: 2048, grass: 1, coarse: 0, far: 1.2, sparks: 1, aura: true, lens: 2 },
   };
   /** Otomatik: telefonda ve zayıf ekran kartında orta, güçlüde yüksek; kare hızı yetmezse kendisi düşürür. */
   function suitable() {
@@ -160,6 +162,7 @@
     }
     World.setGrass(detail.grass);
     FX.budget = detail.sparks;
+    Lens.set(renderer, detail.lens);
     shownLod = -1;
     shadowAnchor = "";
     setQuality(1);
@@ -468,16 +471,25 @@
     const root = new THREE.Group();
     root.add(figure);
 
-    // Wesnoth'taki gibi: yarı saydam taraf renginde zemin ve parlak kenar.
-    const team = color(state.sides[unit.side].color);
-    const ring = new THREE.Group();
-    const disc = (geometry, opacity) => {
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: team, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-      mesh.renderOrder = 3;
-      ring.add(mesh);
-    };
-    disc(DISC, 0.32);
-    disc(RIM, 0.95);
+    // Kaide: taraf renginde halka. Hamlesi olanın kenarı döner ve parlar, işini bitirenin halkası söner.
+    const ring = new THREE.Mesh(BASE, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+      uniforms: { uTime: F.shared.uTime, uTeam: { value: color(state.sides[unit.side].color) }, uReady: { value: 0 }, uMark: { value: 0 }, uShape: { value: unit.leader ? 1 : 0 } },
+      vertexShader: "varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform float uTime; uniform vec3 uTeam; uniform float uReady; uniform float uMark; uniform float uShape; varying vec2 vP;
+        void main(){ float r = length(vP); float a = atan(vP.y, vP.x); vec3 tone = uTeam / max(0.35, max(uTeam.r, max(uTeam.g, uTeam.b)));
+          float rim = smoothstep(0.455, 0.47, r) * smoothstep(0.525, 0.512, r);
+          float notch = uShape > 0.5 ? 1.0 : 1.0 - 0.75 * smoothstep(0.93, 0.99, abs(cos(a * 3.0)));
+          float floor_ = smoothstep(0.47, 0.30, r) * 0.10 + smoothstep(0.30, 0.47, r) * step(r, 0.47) * 0.30;
+          float dash = smoothstep(0.55, 0.575, r) * smoothstep(0.615, 0.59, r) * smoothstep(0.2, 0.35, fract(a * 1.9099 + uTime * 0.16)) * uReady;
+          float crown = uShape * smoothstep(0.55, 0.56, r) * smoothstep(0.60, 0.59, r) * (1.0 - uReady) * 0.6;
+          float pulse = uReady * (0.75 + 0.25 * sin(uTime * 3.2));
+          vec3 c = tone * (floor_ > 0.0 ? 0.75 : 0.0) * floor_ + tone * rim * notch * (1.0 + 0.9 * pulse) + mix(tone, vec3(1.0, 0.86, 0.45), 0.55) * (dash * 1.7 + crown);
+          c += vec3(1.0, 0.9, 0.6) * uMark * (rim + 0.25 * smoothstep(0.62, 0.3, r)) * 1.4;
+          float alpha = max(max(floor_, rim * notch * 0.95), max(dash * 0.95, crown)); if (r > 0.62 || alpha < 0.01) discard;
+          gl_FragColor = vec4(c / max(alpha, 0.2) * 0.82, alpha);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}`,
+    }));
+    ring.renderOrder = 3;
     if (giant) ring.scale.setScalar(1.7);
     const afloat = type.move === "ship";
     if (afloat) ring.scale.setScalar(1.25);
@@ -485,31 +497,26 @@
     root.add(ring);
 
     const canvas = document.createElement("canvas");
-    canvas.width = 96;
-    canvas.height = 128;
+    canvas.width = 256;
+    canvas.height = 80;
     const texture = new THREE.CanvasTexture(canvas);
     texture.encoding = THREE.sRGBEncoding;
-    texture.generateMipmaps = false;
-    texture.minFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
     const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
-    badge.center.set(0.86, 0.02);
-    badge.scale.set(0.93, 1.24, 1);
-    badge.position.y = 0.1;
-    badge.renderOrder = 10;
-    root.add(badge);
+    badge.center.set(0.5, 0.5);
+    hud.add(badge);
 
     scene.add(root);
     // Herkes haritanın ortasına, yani düşmana bakar.
     const homeX = hexX(E.homeKeep(state, unit.side) ?? unit.hex);
     const facing = homeX < 0.75 * (E.W - 1) ? Math.PI / 2 - 0.45 : -Math.PI / 2 + 0.45;
     return {
-      id: unit.id, type: unit.type, side: unit.side, root, figure, model: body, key: type.model, family: type.family, giant, afloat, own: material.userData.own, parts, material, ring, canvas, texture, badge, mounted,
+      id: unit.id, type: unit.type, soul: Soul.of(unit.type), side: unit.side, root, figure, model: body, key: type.model, family: type.family, giant, afloat, own: material.userData.own, parts, material, ring, canvas, texture, badge, mounted,
       flying: flies(unit.type), hover: type.race === "undead" && flies(unit.type),
       home: facing, facing, wantFacing: facing, voice: 0.88 + (unit.id * 0.6180339 % 1) * 0.26, phase: Math.random() * 6, walking: 0, stride: 0, pose: null, act: null, race: type.race, style: Motion.styleOf(type.attacks[0] || {}, { mounted, family: type.family }), fidgetAt: time + 4 + Math.random() * 14, flash: 0, signature: "",
     };
   }
-  const DISC = new THREE.CircleGeometry(0.5, 32).rotateX(-Math.PI / 2);
-  const RIM = new THREE.RingGeometry(0.46, 0.53, 40).rotateX(-Math.PI / 2);
+  const BASE = new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2);
 
   function drawBadge(view, unit) {
     view.lastUnit = { ...unit };
@@ -520,88 +527,120 @@
     const veiled = E.isHidden(state, unit);
     view.material.transparent = veiled;
     view.material.opacity = veiled ? 0.55 : 1;
-    const signature = [unit.hp, unit.maxHp, unit.xp, unit.xpMax, unit.moves, unit.attacksLeft, isTurn, unit.poisoned, unit.slowed, unit.relic, unit.leader, unit.level].join();
+    const spent = unit.moves <= 0 && unit.attacksLeft <= 0;
+    const ready = isTurn && !spent && !unit.asleep;
+    view.ring.material.uniforms.uReady.value = ready ? (unit.moves >= unit.mp ? 1 : 0.55) : 0;
+    const near = unit.xpMax - unit.xp <= 8;
+    const signature = [unit.hp, unit.maxHp, unit.xp, unit.xpMax, isTurn, spent, unit.poisoned, unit.slowed, unit.relic, unit.leader, unit.level, unit.asleep, unit.brace, unit.valor].join();
     if (signature === view.signature) return;
     view.signature = signature;
-    const g = view.canvas.getContext("2d");
-    g.clearRect(0, 0, 96, 128);
-    const ratio = clamp(unit.hp / unit.maxHp, 0, 1);
-    const barHeight = clamp(40 + unit.maxHp * 0.55, 54, 92);
-    const bottom = 124;
-    const bar = (x, width, share, fill) => {
-      g.fillStyle = "rgba(8,10,14,0.85)";
-      g.fillRect(x - 2, bottom - barHeight - 2, width + 4, barHeight + 4);
-      g.fillStyle = fill;
-      g.fillRect(x, bottom - barHeight * share, width, barHeight * share);
-    };
-    bar(12, 10, ratio, ratio > 0.6 ? "#4fd04a" : ratio > 0.33 ? "#f0c533" : "#e8402e");
-    const xpShare = clamp(unit.xp / unit.xpMax, 0, 1);
-    if (unit.xp > 0) bar(27, 6, xpShare, unit.xpMax - unit.xp <= 8 ? "#ffffff" : "#59a6ff");
-    const top = bottom - barHeight - 14;
-    g.beginPath();
-    g.arc(17, top, 8, 0, 7);
-    const spent = unit.moves <= 0 && unit.attacksLeft <= 0;
-    g.fillStyle = !isTurn ? "#8b93a1" : spent ? "#e23b2e" : unit.moves >= unit.mp ? "#48d745" : "#f2cb35";
-    g.fill();
-    g.lineWidth = 2.5;
-    g.strokeStyle = "#0a0c10";
-    g.stroke();
-    if (unit.leader) {
-      g.fillStyle = "#ffd34d";
-      g.strokeStyle = "#5b3b06";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(31, top + 8);
-      g.lineTo(29, top - 8);
-      g.lineTo(36, top - 2);
-      g.lineTo(41, top - 11);
-      g.lineTo(46, top - 2);
-      g.lineTo(53, top - 8);
-      g.lineTo(51, top + 8);
-      g.closePath();
-      g.fill();
-      g.stroke();
-    } else if (unit.level > 1) {
-      g.fillStyle = "#ffd34d";
-      for (let i = 0; i < unit.level - 1; i++) {
-        g.beginPath();
-        g.arc(34 + i * 11, top, 4, 0, 7);
-        g.fill();
-      }
-    }
-    if (unit.poisoned) {
-      g.fillStyle = "#8be04a";
-      g.strokeStyle = "#16300a";
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(44, 84);
-      g.quadraticCurveTo(56, 100, 44, 106);
-      g.quadraticCurveTo(32, 100, 44, 84);
-      g.fill();
-      g.stroke();
-    }
-    if (unit.relic) {
-      g.save();
-      g.translate(26, 108);
-      g.scale(0.9, 0.9);
-      g.fillStyle = "#f2d489";
-      g.strokeStyle = "#1c0f07";
-      g.lineWidth = 3;
-      g.stroke(new Path2D(window.Icon.path("yildiz")));
-      g.fill(new Path2D(window.Icon.path("yildiz")));
-      g.restore();
-    }
+    paintTag(view.canvas.getContext("2d"), unit, state.sides[unit.side].color, isTurn && spent, near);
     view.texture.needsUpdate = true;
+  }
+  /** Künye: solda seviye mührü, sağında can çubuğu, altında tecrübe çizgisi, en sağda durum simgeleri. */
+  function paintTag(g, unit, tone, tired, near) {
+    g.clearRect(0, 0, 256, 80);
+    const ratio = clamp(unit.hp / unit.maxHp, 0, 1);
+    const long = clamp(92 + unit.maxHp * 0.85, 112, 176);
+    const [x0, y0, high] = [58, 25, 21];
+    const slant = (x, y, w, h, cut = 9) => {
+      g.beginPath();
+      g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - cut, y + h); g.lineTo(x - 2, y + h);
+      g.closePath();
+    };
+    g.globalAlpha = tired ? 0.72 : 1;
+    slant(x0 - 14, y0 - 4, long + 22, high + 16, 13);
+    g.fillStyle = "rgba(9,11,16,.9)";
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = unit.leader ? "#e3bd66" : "rgba(214,196,154,.5)";
+    g.stroke();
+    // Can
+    slant(x0, y0, long, high);
+    g.save();
+    g.clip();
+    g.fillStyle = "#2b2420";
+    g.fillRect(x0 - 2, y0, long + 4, high);
+    const fill = g.createLinearGradient(0, y0, 0, y0 + high);
+    for (const [at, c] of ratio > 0.6 ? [[0, "#c6f08a"], [0.45, "#6fc23e"], [1, "#3d8a22"]] : ratio > 0.33 ? [[0, "#ffe79a"], [0.45, "#e9ad2c"], [1, "#a8700f"]] : [[0, "#ffb49a"], [0.45, "#e0442c"], [1, "#8f1c12"]]) fill.addColorStop(at, c);
+    g.fillStyle = fill;
+    g.fillRect(x0 - 2, y0, (long + 4) * ratio, high);
+    g.fillStyle = "rgba(6,8,12,.5)";
+    for (let hp = 10; hp < unit.maxHp; hp += 10) g.fillRect(x0 + long * hp / unit.maxHp - 1, y0, hp % 50 ? 2 : 3.5, high);
+    g.restore();
+    // Tecrübe
+    g.fillStyle = "rgba(120,150,190,.25)";
+    g.fillRect(x0, y0 + high + 4, long - 12, 4.5);
+    g.fillStyle = near ? "#fff3c4" : "#6fb0f5";
+    g.fillRect(x0, y0 + high + 4, (long - 12) * clamp(unit.xp / unit.xpMax, 0, 1), 4.5);
+    // Seviye mührü: altıgen, önderde taç
+    g.beginPath();
+    for (let i = 0; i < 6; i++) g.lineTo(34 + Math.cos(i * Math.PI / 3 + Math.PI / 6) * 27, 38 + Math.sin(i * Math.PI / 3 + Math.PI / 6) * 27);
+    g.closePath();
+    g.fillStyle = tone;
+    g.fill();
+    const sheen = g.createLinearGradient(0, 12, 0, 64);
+    sheen.addColorStop(0, "rgba(255,255,255,.34)");
+    sheen.addColorStop(0.5, "rgba(0,0,0,.05)");
+    sheen.addColorStop(1, "rgba(0,0,0,.45)");
+    g.fillStyle = sheen;
+    g.fill();
+    g.lineWidth = 4;
+    g.strokeStyle = unit.leader ? "#ffd977" : unit.level >= 3 ? "#f0cd7a" : unit.level === 2 ? "#dfe4ea" : "#b08a5c";
+    g.stroke();
+    const icon = (name, x, y, size, fillTone, edge = "#0a0c10") => {
+      g.save();
+      g.translate(x - size / 2, y - size / 2);
+      g.scale(size / 24, size / 24);
+      g.lineJoin = "round";
+      g.lineWidth = 5;
+      g.strokeStyle = edge;
+      const path = new Path2D(window.Icon.path(name));
+      g.stroke(path);
+      g.fillStyle = fillTone;
+      g.fill(path);
+      g.restore();
+    };
+    if (unit.leader) icon("tac", 34, 37, 32, "#ffe08a", "rgba(30,16,4,.9)");
+    else {
+      g.font = "700 32px Grenze, Georgia, serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineWidth = 6;
+      g.strokeStyle = "rgba(0,0,0,.75)";
+      const numeral = ["·", "I", "II", "III", "IV", "V"][unit.level] || String(unit.level);
+      g.strokeText(numeral, 34, 39);
+      g.fillStyle = "#fff";
+      g.fillText(numeral, 34, 39);
+    }
+    const marks = [unit.brace && ["kalkan", "#cfe2ff"], unit.valor && ["kupa", "#ffd977"], unit.relic && ["yildiz", "#f2d489"], unit.poisoned && ["damla", "#8be04a"], unit.slowed && ["kar", "#a8dcff"], unit.asleep && ["ay", "#c9b2ff"]].filter((mark) => mark && window.Icon.path(mark[0]));
+    marks.slice(0, 3).forEach(([name, c], k) => icon(name, x0 + long + 4 - k * 23, y0 - 9, 22, c));
+    g.globalAlpha = 1;
+  }
+  /** Künyeler sahnenin üstüne ayrıca çizilir; birimin ayağının önünde durur, uzaklaşınca küçülmesi sınırlanır. */
+  const hud = new THREE.Scene();
+  const front = new THREE.Vector3();
+  function placeTag(view) {
+    const { badge } = view;
+    badge.visible = view.tagged !== false && view.root.visible && !View.stage && !closeCast;
+    if (!badge.visible) return;
+    const size = clamp(cam.dist / 14, 0.72, 1.35) * (view.giant ? 1.25 : 1);
+    front.set(Math.sin(cam.yaw), 0, Math.cos(cam.yaw)).multiplyScalar((view.giant ? 0.98 : 0.6) + 0.06 * size);
+    badge.position.copy(view.root.position).add(front);
+    badge.position.y = view.root.position.y + view.ring.position.y + 0.02;
+    badge.scale.set(1.12 * size, 0.35 * size, 1);
   }
 
   function disposeView(view) {
+    dying.delete(view);
     scene.remove(view.root);
     view.texture.dispose();
     view.badge.material.dispose();
     view.material.dispose();
     view.model.skeleton.dispose();
-    view.ring.children.forEach((mesh) => mesh.material.dispose());
-    units.delete(view.id);
+    view.ring.material.dispose();
+    hud.remove(view.badge);
+    if (units.get(view.id) === view) units.delete(view.id);
   }
 
   /** Ekrandaki birimleri duruma eşitler. seen: görünen hex'ler (sis yoksa null). */
@@ -632,7 +671,8 @@
         view = makeUnitView(unit);
         units.set(unit.id, view);
       }
-      view.root.position.copy(standPoint(unit.hex, unit.type));
+      if (!view.moving) view.root.position.copy(standPoint(unit.hex, unit.type));
+      view.seat = null;
       view.root.visible = E.isVisible(state, unit, viewer, seen);
       view.ring.position.y = view.flying ? Math.max(heightAt(hexX(unit.hex), hexZ(unit.hex)), WATER) - view.root.position.y + 0.05 : Math.max(0, WATER - view.root.position.y) + 0.05;
       drawBadge(view, unit);
@@ -668,6 +708,7 @@
     for (const [unitId, view] of [...statues]) {
       if (wanted.has(unitId) && wanted.get(unitId).hex === view.hex) continue;
       scene.remove(view.root);
+      hud.remove(view.badge);
       view.material.dispose();
       view.model.skeleton.dispose();
       statues.delete(unitId);
@@ -675,7 +716,7 @@
     for (const [unitId, unit] of wanted) {
       if (!statues.has(unitId)) {
         const view = makeUnitView(unit);
-        view.badge.visible = view.ring.visible = false;
+        view.tagged = view.badge.visible = view.ring.visible = false;
         view.own.uStone.value = 1;
         view.figure.rotation.y = view.facing;
         view.hex = unit.hex;
@@ -730,16 +771,22 @@
     const wanted = F.geometry(view.key, near ? 0 : 1);
     if (view.model.geometry !== wanted) view.model.geometry = wanted;
     const p = view.parts;
-    const t = time * 1.7 + view.phase;
+    const { soul } = view;
+    const t = time * 1.7 * soul.pace + view.phase;
     const turn = Math.atan2(Math.sin(view.wantFacing - view.facing), Math.cos(view.wantFacing - view.facing));
     view.facing += turn * Math.min(1, dt * 10);
-    const o = view.pose || gesture(view, dt, near) || NO_POSE;
+    let o = view.pose || gesture(view, dt, near) || soul.stand;
+    if (view.fade) {
+      view.fade.left -= dt * TEMPO;
+      if (view.fade.left <= 0) view.fade = null;
+      else o = mixPose(o, view.fade.from, view.fade.left / FADE);
+    }
     view.figure.rotation.set(o.pitch || 0, view.facing + (o.spin || 0), o.roll || 0);
     view.stride += (Math.max(view.walking, o.gallop || 0) - view.stride) * Math.min(1, dt * 12);
     const walk = view.stride;
-    const step = Math.sin(time * 11);
-    const other = Math.cos(time * 11);
-    const breathe = Math.sin(t);
+    const step = Math.sin(time * 15);
+    const other = Math.cos(time * 15);
+    const breathe = Math.sin(t) * (0.85 + 0.2 * soul.pace);
     const lean = o.lean || 0;
     pose(p.hips, 0, 0, 0);
     if (p.hips && !p.mbody) p.hips.position.x = p.hips.home.x + (o.hipX || 0);
@@ -808,11 +855,16 @@
     if (view.flash > 0) {
       view.flash = Math.max(0, view.flash - dt * 4);
       const tone = view.flashColor || RED;
-      view.material.emissive.setRGB(tone[0] * view.flash * 0.3, tone[1] * view.flash * 0.3, tone[2] * view.flash * 0.3);
+      view.material.emissive.setRGB(tone[0] * view.flash * 0.16, tone[1] * view.flash * 0.16, tone[2] * view.flash * 0.16);
     }
     aura(view, dt);
   }
   const NO_POSE = {};
+  function mixPose(a, b, k) {
+    const out = {};
+    for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) out[name] = (a[name] || 0) * (1 - k) + (b[name] || 0) * k;
+    return out;
+  }
   const RED = [1, 0.1, 0.05];
 
   /** Savaşmayan birimin kendi hâlindeki hareketi: sevinç, diz çökme ya da ara sıra bir kıpırtı. */
@@ -848,36 +900,14 @@
     }
   }
 
-  /** Kimi birimin çevresinde hep bir şeyler olur: tayf dumanı, golem koru, zehir. */
-  const AURAS = {
-    ghost: { count: 1, every: 0.13, at: 0.25, radius: 0.3, life: 1.1, size: [0.3, 0.6], tone: 0x5f7ad0, gain: 0.22, lift: 0.3, smoke: true },
-    lavagolem: { count: 1, every: 0.09, at: 0.9, radius: 0.55, life: 1.2, size: [0.06, 0.01], tone: 0xff8a2a, gain: 1.8, lift: 0.8 },
-    elderdragon: { count: 1, every: 0.16, at: 1.55, radius: 0.35, life: 1.3, size: [0.16, 0.5], tone: 0x2c211c, gain: 0.35, lift: 0.6, smoke: true },
-    firedancer: { count: 1, every: 0.12, at: 0.85, radius: 0.35, life: 0.7, size: [0.07, 0.01], tone: 0xff8a2a, gain: 1.5, lift: 1.4 },
-    necromancer: { count: 1, every: 0.16, at: 0.95, radius: 0.35, life: 1.0, size: [0.07, 0.01], tone: 0x7dff4a, gain: 1.2, lift: 0.7 },
-    adept: { count: 1, every: 0.22, at: 0.9, radius: 0.3, life: 0.9, size: [0.06, 0.01], tone: 0x7dff4a, gain: 1.1, lift: 0.7 },
-    mage: { count: 1, every: 0.24, at: 1.25, radius: 0.12, life: 0.8, size: [0.07, 0.01], tone: 0xffb347, gain: 1.2, lift: 0.5 },
-    elfshaman: { count: 1, every: 0.22, at: 0.7, radius: 0.4, life: 1.2, size: [0.07, 0.03], tone: 0x9be85a, gain: 0.9, lift: 0.25 },
-    whitemage: { count: 1, every: 0.24, at: 1.25, radius: 0.12, life: 0.9, size: [0.08, 0.01], tone: 0xfff0b8, gain: 1.3, lift: 0.5 },
-    lightmage: { count: 1, every: 0.14, at: 1.3, radius: 0.22, life: 1.0, size: [0.09, 0.01], tone: 0xfff0b8, gain: 1.4, lift: 0.5 },
-    silvermage: { count: 1, every: 0.18, at: 1.2, radius: 0.25, life: 0.9, size: [0.07, 0.01], tone: 0xc8dcff, gain: 1.3, lift: 0.3 },
-    basilisk: { count: 1, every: 0.2, at: 0.8, radius: 0.3, life: 1.1, size: [0.1, 0.3], tone: 0xa8c84a, gain: 0.5, lift: 0.3, smoke: true },
-    nagawitch: { count: 1, every: 0.2, at: 0.9, radius: 0.3, life: 0.9, size: [0.07, 0.01], tone: 0x6fd8ff, gain: 1.1, lift: 0.4 },
-    kitsune: { count: 1, every: 0.26, at: 0.75, radius: 0.4, life: 1.1, size: [0.08, 0.01], tone: 0x6fc4ff, gain: 1.2, lift: 0.5 },
-    kitsune9: { count: 1, every: 0.12, at: 1.0, radius: 0.6, life: 1.2, size: [0.10, 0.01], tone: 0xc08bff, gain: 1.4, lift: 0.5 },
-    shadowninja: { count: 1, every: 0.16, at: 0.4, radius: 0.35, life: 1.2, size: [0.3, 0.7], tone: 0x141018, gain: 0.45, lift: 0.4, smoke: true },
-    silkqueen: { count: 1, every: 0.24, at: 0.9, radius: 0.5, life: 1.1, size: [0.05, 0.01], tone: 0xe8f2fa, gain: 0.9, lift: -0.15 },
-    icewitch: { count: 1, every: 0.2, at: 0.95, radius: 0.35, life: 1.1, size: [0.07, 0.02], tone: 0xc8ecff, gain: 1.1, lift: -0.15 },
-    frostking: { count: 1, every: 0.13, at: 1.1, radius: 0.4, life: 1.2, size: [0.08, 0.02], tone: 0xc8ecff, gain: 1.2, lift: -0.2 },
-    mountainyeti: { count: 1, every: 0.16, at: 1.2, radius: 0.45, life: 1.4, size: [0.2, 0.6], tone: 0xdceaf4, gain: 0.25, lift: -0.1, smoke: true },
-  };
+  /** Kimi birimin çevresinde hep bir şeyler olur: tayf dumanı, golem koru, düşen yaprak. Liste ruh.js'tedir. */
   const auraAt = new THREE.Vector3();
   function aura(view, dt) {
-    const kind = view.poisoned ? POISONED : AURAS[view.type] || AURAS[view.family];
-    if (!kind || !detail.aura || View.instant || cam.dist > 19) return;
-    view.auraClock = (view.auraClock || Math.random() * kind.every) - dt;
-    if (view.auraClock > 0) return;
-    view.auraClock = kind.every;
+    const kind = view.poisoned ? POISONED : view.soul.aura;
+    if (!kind || !detail.aura || View.instant || cam.dist > 21) return;
+    view.auraClock = (view.auraClock || 0) + dt;
+    if (view.auraClock < kind.every * (cam.dist > 13 ? 1.8 : 1)) return;
+    view.auraClock = 0;
     auraAt.copy(view.root.position).setY(view.root.position.y + kind.at);
     FX.emit({ ...kind, at: auraAt, spread: 0.12 });
   }
@@ -885,14 +915,17 @@
 
   // ---------------------------------------------------------------- canlandırma
 
-  function tween(ms, step) {
+  // Oyunun temel temposu; kullanıcının hız ayarı (×1, ×2, ×4) bunun üstüne çarpılır.
+  const TEMPO = 1.35;
+  /** early: bekleyen iş bu payda serbest kalır, canlandırmanın kalanı arkada sürer. */
+  function tween(ms, step, early = 1) {
     return new Promise((resolve) => {
       if (View.instant) {
         step(1);
         resolve();
         return;
       }
-      tweens.add({ age: 0, ms, step, resolve });
+      tweens.add({ age: 0, ms, step, resolve, early });
     });
   }
   const wait = (ms) => tween(ms, () => {});
@@ -912,11 +945,20 @@
     if (Math.hypot(dx, dz) > 0.05) view.wantFacing = Math.atan2(dx, dz);
   }
 
-  async function playMove(event, seen = null) {
+  /** loose: yürüyüş sürerken sıradaki hamle başlayabilir (bilgisayarın turu uzamasın diye). */
+  async function playMove(event, seen = null, loose = false) {
     const view = units.get(event.id);
     if (!view) return;
+    await view.moving;
+    const walk = walkPath(view, event, seen);
+    view.moving = walk;
+    walk.finally(() => { if (view.moving === walk) view.moving = null; });
+    await (loose ? Promise.race([walk, wait(150)]) : walk);
+  }
+  async function walkPath(view, event, seen) {
     const visibleAt = (h) => !seen || seen.has(h);
     if (!event.path.some(visibleAt)) return;
+    settle(view);
     view.walking = 1;
     for (let i = 1; i < event.path.length; i++) {
       const [previous, next] = [event.path[i - 1], event.path[i]];
@@ -935,7 +977,7 @@
       faceHex(view, next);
       window.Sound?.play(view.flying ? "wing" : "wsd".includes(E.MAP[next]) ? "splash" : "step", { gain: view.giant ? 1.4 : view.mounted ? 0.9 : 0.7, rate: view.giant ? 0.6 : view.mounted ? 0.85 : 1 });
       if (!view.flying) footprints(view, from, to, next);
-      await tween(view.mounted || view.flying ? 150 : 210, (k) => {
+      await tween(view.mounted || view.flying ? 105 : 145, (k) => {
         view.root.position.lerpVectors(from, to, k);
         if (!onBridge && k < 1) view.root.position.y = groundFor(view.type, view.root.position.x, view.root.position.z);
       });
@@ -1135,19 +1177,44 @@
   let freezeUntil = 0;
   const hitStop = (ms) => { if (!View.instant) freezeUntil = performance.now() + ms / View.speed; };
 
+  /** Birimin duruşunu en son kim yazıyorsa o sahiptir: yeni darbe başlayınca eskisinin kuyruğu susar, duruş yumuşakça geçer. */
+  let claims = 0;
+  function claim(view) {
+    if (view.pose) view.fade = { from: view.pose, left: FADE };
+    view.claim = ++claims;
+    return view.claim;
+  }
+  const FADE = 0.1;
+  /** Süren canlandırmayı keser, birimi durduğu yere koyar. */
+  function settle(view) {
+    claim(view);
+    view.pose = null;
+    if (view.seat) view.root.position.copy(view.seat);
+    view.seat = null;
+  }
+
+  /** Bir darbe. Değdikten az sonra biter; geri çekilme arkada sürerken sıradaki darbe başlar. */
   async function playStrike(strike, unitHp, last, turn = 0) {
     const me = units.get(strike.by);
     const foe = units.get(strike.on);
     if (!me || !foe) return;
-    const base = me.root.position.clone();
-    const foeBase = foe.root.position.clone();
+    const base = me.seat.clone();
+    const foeBase = foe.seat.clone();
+    const [mine, theirs] = [claim(me), claim(foe)];
+    const held = () => me.claim === mine;
+    const struck = () => foe.claim === theirs;
     const toward = foeBase.clone().sub(base).setY(0).normalize();
     me.wantFacing = Math.atan2(toward.x, toward.z);
     foe.wantFacing = me.wantFacing + Math.PI;
     me.act = foe.act = null;
     const weapon = strike.weapon;
-    const { style, motion } = Motion.strike(weapon, me, me.id + turn);
-    const strong = strike.hp <= 0 || strike.dmg >= 12;
+    const fatal = strike.hp <= 0;
+    const soul = Soul.of(me.type);
+    const common = Motion.strike(weapon, me, soul.order + turn);
+    const { style } = common;
+    const finale = last && fatal ? Soul.finisher(me.type, weapon, style) : null;
+    const motion = finale || Soul.own(common.motion, me.type);
+    const strong = fatal || strike.dmg >= 12;
     const reaction = Motion.react(strike, foe, foe.style, strong);
     const sound = window.Sound;
     const land = () => {
@@ -1156,7 +1223,7 @@
           sound?.parry(foe.style);
           const spark = chestOf(foe).addScaledVector(toward, -0.3);
           spark.y += 0.2;
-          FX.emit({ at: spark, count: 14, spread: 2.2, life: 0.3, size: [0.07, 0.01], tone: 0xffe2a0, gain: 2, lift: -4 });
+          FX.sparks(spark, toward, 16);
           FX.flash(spark, 0xffe2a0, 1.6, 0.15);
           floatText(foe, "savuşturdu", "miss");
           return;
@@ -1168,14 +1235,14 @@
       const at = chestOf(foe);
       foe.flash = 0.8;
       foe.flashColor = [1, 0.12, 0.05];
-      FX.impact(weapon, at, foeBase.clone(), toward, strong);
+      FX.impact(weapon, at, foeBase.clone(), toward, strong, { race: foe.race, key: me.key, style });
       if (motion.ground) FX.quake(foeBase.clone(), strong ? 1.5 : 1.0);
       if (strong || motion.heavy) {
         View.shake = Math.min(1, (strong ? 0.35 : 0.18) + strike.dmg / 40);
-        hitStop(strong ? 90 : 45);
+        hitStop(strong ? 62 : 30);
       }
       sound?.hit(weapon, style, foe.race, strong);
-      if (strike.hp > 0 && (strong || Math.random() < 0.4)) sound?.voice(foe.race, "hurt", foe.voice);
+      if (!fatal && (strong || Math.random() < 0.4)) sound?.voice(foe.race, "hurt", foe.voice);
       floatText(foe, `−${strike.dmg}`, strong ? "damage big" : "damage");
       if (strike.poisoned) {
         floatText(foe, "zehir", "poison", 260);
@@ -1189,11 +1256,20 @@
       unitHp(strike);
     };
     const recoil = (k) => {
+      if (!struck()) return;
       const share = Math.min(1, Math.max(0, k));
       poseTrack(foe, Motion.REACT[reaction], share);
       const push = strike.hit ? Math.sin(share * Math.PI) * (strong ? 0.24 : 0.11) : reaction === "parry" ? Math.sin(share * Math.PI) * 0.07 : 0;
       const side = reaction === "side" ? Math.sin(share * Math.PI) * 0.22 : 0;
       foe.root.position.set(foeBase.x + toward.x * push - toward.z * side, foeBase.y, foeBase.z + toward.z * push + toward.x * side);
+    };
+    /** Kuyruk bitti: kimse devralmadıysa ikisi de yerine döner. */
+    const rest = () => {
+      for (const [view, mineStill, home] of [[me, held(), base], [foe, struck(), foeBase]]) {
+        if (!mineStill) continue;
+        view.pose = null;
+        view.root.position.copy(home);
+      }
     };
     if (turn % 3 === 0 || strong) sound?.voice(me.race, "attack", me.voice);
 
@@ -1203,38 +1279,48 @@
       const arcs = motion.arcs.slice();
       const gap = Math.max(0, Math.hypot(foeBase.x - base.x, foeBase.z - base.z) - (me.giant || foe.giant ? 1.3 : style === "lance" || style === "spear" || style === "pike" || style === "halberd" ? 1.05 : 0.92));
       if (motion.hooves) sound?.play("hooves");
-      await tween(motion.ms * (last && strike.hp <= 0 ? 1.25 : 1), (k) => {
-        const now = poseTrack(me, motion.keys, k);
-        me.root.position.copy(base).addScaledVector(toward, (now.lunge || 0) * gap);
+      if (finale) {
+        FX.ring(base.clone().setY(base.y + 0.08), soul.tail, 1.0, 0.35);
+        if (motion.sky) FX.sigil(base, soul.tail, "rune", 1.1, 0.7);
+      }
+      await tween(motion.ms, (k) => {
+        if (held()) {
+          const now = poseTrack(me, motion.keys, k);
+          me.root.position.copy(base).addScaledVector(toward, (now.lunge || 0) * gap);
+        }
         if (k >= motion.hit - 0.13 && !swung) {
           swung = true;
           sound?.swing(style, me.giant);
+          if (motion.sky) {
+            FX.beam(foeBase, soul.tail, 0.55, 0.26);
+            FX.flash(chestOf(me).setY(base.y + 1.7), soul.tail, 3, 0.3);
+          }
         }
         while (arcs.length && k >= arcs[0][0]) {
           const [, tilt, size, height, flip] = arcs.shift();
           const lift = (me.giant ? 1.4 : 1) * height + (me.mounted ? 0.1 : 0);
           const from = me.root.position.clone().addScaledVector(toward, 0.35).setY(base.y + lift);
-          FX.slash(from, me.wantFacing, weapon.type === "blade" ? 0xe8f2ff : FX.toneOf(weapon), size * (me.giant ? 1.7 : 1), tilt, flip);
+          FX.slash(from, me.wantFacing, FX.edgeOf(weapon, me), size * (me.giant ? 1.7 : 1), tilt, flip, strong);
         }
         if (k >= motion.hit && !landed) {
           landed = true;
           land();
         }
         if (landed) recoil((k - motion.hit) / Math.min(0.44, 0.98 - motion.hit));
-      });
-      me.pose = null;
-      foe.pose = null;
-      me.root.position.copy(base);
-      foe.root.position.copy(foeBase);
+        if (k >= 1) rest();
+      }, Math.min(0.96, motion.hit + (fatal ? 0.1 : 0.26)));
       return;
     }
 
     const glowing = glowingKind(weapon);
     const spell = Boolean(ORBS[weapon.anim]);
     const { free } = motion;
-    if (spell) sound?.cast(weapon.anim, style);
-    else if (style === "bow") sound?.play("draw");
+    if (spell) {
+      sound?.cast(weapon.anim, style);
+      FX.sigil(base, FX.toneOf(weapon), weapon.anim, (me.giant ? 1.5 : 1) * (motion.grand ? 1.5 : 1));
+    } else if (style === "bow") sound?.play("draw");
     await tween(motion.wait, (k) => {
+      if (!held()) return;
       const now = poseTrack(me, motion.keys, k * free);
       me.root.position.copy(base).addScaledVector(toward, now.lunge || 0);
       if (spell && Math.random() < 0.7) {
@@ -1251,7 +1337,8 @@
     const side = strike.hit ? 0 : 0.5;
     const to = chestOf(foe).add(new THREE.Vector3(-toward.z * side, 0, toward.x * side));
     if (!strike.hit) to.addScaledVector(toward, 0.6);
-    const settle = (k) => {
+    const ease = (k) => {
+      if (!held()) return;
       const now = poseTrack(me, motion.keys, free + k * (1 - free));
       me.root.position.copy(base).addScaledVector(toward, now.lunge || 0);
     };
@@ -1261,69 +1348,81 @@
       const aim = to.clone().sub(from);
       let landed = false;
       await tween(620, (k) => {
-        settle(k);
-        if (k < 0.62) {
-          FX.emit({ at: from, count: me.giant ? 9 : 5, push: aim.clone().multiplyScalar(3.0 + Math.random() * 0.8), spread: 0.55, life: 0.55, size: [0.12, me.giant ? 0.95 : 0.6], tone: Math.random() < 0.35 ? 0xffc04a : 0xff5a12, gain: 1.0, lift: 0.7 });
-          if (Math.random() < 0.6) FX.emit({ at: from.clone().lerp(to, 0.6), count: 1, push: aim, spread: 0.4, life: 1.1, size: [0.3, 0.9], tone: 0x2a211c, gain: 0.4, lift: 0.8, smoke: true });
-          FX.flash(from.clone().lerp(to, k), 0xff7a22, 2.6, 0.2);
-        }
+        ease(k);
+        if (k < 0.62) FX.breath(from, to, aim, me, weapon, k);
         if (k > 0.3 && !landed) {
           landed = true;
           land();
         }
         if (landed) recoil((k - 0.3) / 0.6);
-      });
-    } else {
-      if (style === "scream") {
-        for (let i = 0; i < 3; i++) setTimeout(() => FX.ring(from.clone().addScaledVector(toward, 0.2 + i * 0.35), 0x9fc8ff, 0.7 + i * 0.25, 0.4, false), i * 70);
-      } else if (style === "gun") {
-        FX.muzzle(from.clone().addScaledVector(toward, 0.35), toward);
-        View.shake = 0.35;
-      } else if (style === "plant") FX.quake(base.clone(), 0.8);
-      else if (style === "raise") FX.flash(from, FX.toneOf(weapon), 3, 0.3);
-      sound?.release(style, weapon.anim);
-      if (/şimşek/.test(weapon.name)) {
-        // Yıldırım uçmaz: değnekten çatallanıp düşer.
-        for (let i = 0; i < 3; i++) FX.lightning(from, to, 0xbcd4ff);
-        sound?.play("thunder");
-        await tween(110, settle);
-      } else {
-        const shot = makeProjectile(style === "axethrow" ? "axe" : weapon.anim);
-        const previous = from.clone();
-        const arc = { javelin: 0.42, bow: 0.28, boulder: 0.55, axethrow: 0.3, net: 0.4 }[style] ?? 0.1;
-        await tween(style === "gun" ? 80 : style === "boulder" ? 360 : glowing ? 300 : style === "crossbow" ? 150 : 230, (k) => {
-          settle(k * 0.35);
-          shot.position.lerpVectors(from, to, k);
-          shot.position.y += Math.sin(k * Math.PI) * arc;
-          if (k > 0) shot.lookAt(shot.position.clone().multiplyScalar(2).sub(previous));
-          previous.copy(shot.position);
-          if (weapon.anim === "knife") shot.rotateX(k * (style === "axethrow" ? 19 : 25));
-          else if (weapon.anim === "boulder") shot.rotateX(k * 7);
-          else if (weapon.anim === "shuriken") shot.rotateY(k * 30);
-          else if (weapon.anim === "web") {
-            shot.scale.setScalar(0.4 + k * 1.1);
-            shot.rotateZ(k * 3);
-          }
-          FX.trail(weapon.anim, shot.position);
-        });
-        scene.remove(shot);
-      }
-      land();
-      await tween(motion.rest, (k) => {
-        settle(0.35 + k * 0.65);
-        recoil(k);
-      });
+        if (k >= 1) rest();
+      }, fatal ? 0.5 : 0.72);
+      return;
     }
-    me.pose = null;
-    foe.pose = null;
-    me.root.position.copy(base);
-    foe.root.position.copy(foeBase);
+    if (style === "scream") {
+      for (let i = 0; i < 3; i++) setTimeout(() => FX.ring(from.clone().addScaledVector(toward, 0.2 + i * 0.35), 0x9fc8ff, 0.7 + i * 0.25, 0.4, false), i * 70);
+    } else if (style === "gun") {
+      FX.muzzle(from.clone().addScaledVector(toward, 0.35), toward);
+      View.shake = 0.35;
+    } else if (style === "plant") FX.quake(base.clone(), 0.8);
+    else if (style === "raise") FX.flash(from, FX.toneOf(weapon), 3, 0.3);
+    sound?.release(style, weapon.anim);
+    if (/şimşek|yıldırım/.test(weapon.name)) {
+      // Yıldırım uçmaz: değnekten çatallanıp düşer.
+      for (let i = 0; i < 3; i++) FX.lightning(from, to, 0xbcd4ff);
+      sound?.play("thunder");
+      await tween(90, ease);
+    } else {
+      const shot = makeProjectile(style === "axethrow" ? "axe" : weapon.anim);
+      if (motion.grand && spell) shot.scale.setScalar(1.9);
+      // Yaylım: asıl atışın çevresinde eşlik edenler. Gök atışı: hedefin üstüne yağan oklar.
+      const escorts = Array.from({ length: motion.volley ? motion.volley - 1 : motion.sky ? 5 : 0 }, () => makeProjectile(weapon.anim));
+      const drift = escorts.map(() => new THREE.Vector3(Math.random() - 0.5, motion.sky ? 0 : Math.random() * 0.6 - 0.2, Math.random() - 0.5).multiplyScalar(motion.sky ? 0.9 : 0.5));
+      const previous = from.clone();
+      const arc = { javelin: 0.42, bow: 0.28, boulder: 0.55, axethrow: 0.3, net: 0.4 }[style] ?? 0.1;
+      await tween(style === "gun" ? 60 : style === "boulder" ? 320 : glowing ? 250 : style === "crossbow" ? 130 : 200, (k) => {
+        ease(k * 0.35);
+        shot.position.lerpVectors(from, to, k);
+        shot.position.y += Math.sin(k * Math.PI) * arc;
+        if (k > 0) shot.lookAt(shot.position.clone().multiplyScalar(2).sub(previous));
+        previous.copy(shot.position);
+        if (weapon.anim === "knife") shot.rotateX(k * (style === "axethrow" ? 19 : 25));
+        else if (weapon.anim === "boulder") shot.rotateX(k * 7);
+        else if (weapon.anim === "shuriken") shot.rotateY(k * 30);
+        else if (weapon.anim === "web") {
+          shot.scale.setScalar(0.4 + k * 1.1);
+          shot.rotateZ(k * 3);
+        }
+        FX.trail(weapon.anim, shot.position);
+        escorts.forEach((mate, i) => {
+          const late = Math.max(0, Math.min(1, k * 1.25 - i * 0.05));
+          const end = to.clone().add(drift[i]);
+          const start = motion.sky ? end.clone().add(new THREE.Vector3(-toward.x * 1.2, 3.4, -toward.z * 1.2)) : from.clone().addScaledVector(drift[i], 0.3);
+          mate.position.lerpVectors(start, end, late);
+          if (!motion.sky) mate.position.y += Math.sin(late * Math.PI) * arc * (1.2 + i * 0.3);
+          mate.lookAt(end.x, end.y - 0.01, end.z);
+          mate.visible = late > 0;
+        });
+      });
+      scene.remove(shot, ...escorts);
+    }
+    land();
+    await tween(motion.rest, (k) => {
+      ease(0.35 + k * 0.65);
+      recoil(k);
+      if (k >= 1) rest();
+    }, fatal ? 0.16 : 0.42);
   }
   const glowingKind = (weapon) => Boolean(ORBS[weapon.anim]) || weapon.anim === "breath";
 
   async function playAttack(event) {
     const views = [units.get(event.attacker), units.get(event.defender)];
     if (views.some((view) => !view)) return;
+    await Promise.all(views.map((view) => view.moving));
+    for (const view of views) {
+      settle(view);
+      view.seat = view.root.position.clone();
+    }
     const updateHp = (strike) => {
       const view = units.get(strike.on);
       const unit = E.unitById(state, strike.on) || view.lastUnit;
@@ -1332,15 +1431,17 @@
       const mine = E.unitById(state, strike.by) || striker.lastUnit;
       if (strike.drained && mine) drawBadge(striker, { ...mine, hp: strike.myHp });
     };
-    const matters = event.dead !== null || views.some((view) => view.lastUnit?.leader || view.giant);
+    // Kamera yalnız gerçekten önemli ölümlerde iner: önder, dev ya da üçüncü seviye bir savaşçı.
+    const fallen = event.dead !== null ? units.get(event.dead) : null;
+    const matters = fallen && (fallen.lastUnit?.leader || fallen.giant || fallen.lastUnit?.level >= 3);
     const cinema = !View.instant && !View.stage && (View.closeUp === "always" || (View.closeUp === "key" && matters));
     if (cinema) await enterCloseUp(views[0], views[1]);
     const turns = {};
     // Çılgınlık dövüşleri 30 raunt sürebilir; uzadıkça hızlanır.
     for (const [i, strike] of event.strikes.entries()) {
       const last = i === event.strikes.length - 1;
-      View.haste = 1 + Math.min(3, Math.max(0, i - 7) * 0.35);
-      if (cinema && last && event.dead !== null) View.haste = 0.62;
+      View.haste = 1 + Math.min(0.5, i * 0.08) + Math.min(3, Math.max(0, i - 7) * 0.35);
+      if (cinema && last && event.dead !== null) View.haste = 0.6;
       turns[strike.by] = (turns[strike.by] ?? -1) + 1;
       await playStrike(strike, updateHp, last, turns[strike.by]);
     }
@@ -1352,22 +1453,22 @@
       if (!View.instant && winner.root.visible && (cinema || Math.random() < 0.5)) setTimeout(() => {
         rejoice(winner);
         window.Sound?.voice(winner.race, "cheer", winner.voice);
-      }, cinema ? 420 / View.speed : 200);
+      }, cinema ? 420 / View.speed : 120);
       await playDeath(units.get(event.dead), final?.weapon, cinema);
     }
     views.forEach((view) => { view.wantFacing = view.home; });
     if (cinema) await leaveCloseUp();
-    else await wait(100);
+    else if (event.dead === null) await wait(70);
   }
 
   /** Taşlaşan birim yukarı doğru grileşir ve donup kalır. */
   async function playPetrify(view) {
     window.Sound?.play("thud");
-    view.badge.visible = view.ring.visible = false;
+    view.tagged = view.badge.visible = view.ring.visible = false;
     floatText(view, "taşa döndü", "miss");
     const foot = view.root.position.clone();
     FX.ring(foot.clone().setY(foot.y + 0.08), 0xb4d44a, 1.1);
-    await tween(900, (k) => {
+    await tween(700, (k) => {
       poseTrack(view, Motion.REACT.side, Math.min(0.3, k));
       view.own.uStone.value = k;
       if (Math.random() < 0.4) FX.emit({ at: foot.clone().setY(foot.y + k), count: 1, radius: 0.3, spread: 0.2, life: 0.9, size: [0.2, 0.5], tone: 0x9a948a, gain: 0.35, lift: 0.2, smoke: true });
@@ -1378,10 +1479,19 @@
   const SHED = { bone: 0xe6dcc0, soul: 0x9fb8ff, leaf: 0x7fbf4a, wood: 0x8a6238 };
   /** Ölüm: kimin, neyle öldüğüne göre ayrı sahne; sonunda beden küllenip dağılır. */
   async function playDeath(view, weapon = null, cinema = false) {
+    const scene_ = fallDown(view, weapon, cinema);
+    await (cinema ? scene_ : Promise.race([scene_, wait(230)]));
+  }
+  /** Ölenler haritadan hemen çıkar ama sahneleri bitene kadar görünür. */
+  const dying = new Set();
+  async function fallDown(view, weapon, cinema) {
+    settle(view);
+    units.delete(view.id);
+    dying.add(view);
     const last = Motion.death(view, view.race, weapon);
     if (view.giant) window.Sound?.play("roar");
     else window.Sound?.voice(view.race, "death", view.voice);
-    view.badge.visible = false;
+    view.tagged = view.badge.visible = false;
     view.ring.visible = false;
     view.act = null;
     const { race } = view;
@@ -1443,28 +1553,27 @@
     Object.assign(cam, { wantX: a.root.position.x + dx / 2, wantZ: a.root.position.z + dz / 2, wantDist: giant ? 7.5 : 4.6, wantYaw: options[0], wantPitch: giant ? 0.36 : 0.3 });
     document.body.classList.add("yakin");
     closeCast = new Set([a.id, b.id]);
-    await wait(420);
+    await wait(360);
   }
   let closeCast = null;
   /** Yakın planda yalnız dövüşenler ve arkalarındakiler görünür. */
   function clearStage() {
     for (const view of units.values()) {
       const own = !closeCast || closeCast.has(view.id);
-      view.badge.material.opacity = closeCast ? 0 : 1;
       const front = !own && camera.position.distanceTo(view.root.position) < cam.dist + 0.75;
       view.figure.visible = !front;
       view.ring.visible = !closeCast && view.root.visible;
     }
   }
   async function leaveCloseUp() {
-    await wait(260);
+    await wait(200);
     if (before) Object.assign(cam, { wantX: before.x, wantZ: before.z, wantDist: before.dist, wantYaw: before.yaw, wantPitch: before.pitch });
     before = null;
     View.close = false;
     closeCast = null;
     clearStage();
     document.body.classList.remove("yakin");
-    await wait(180);
+    await wait(90);
   }
 
   async function playRecruit(event) {
@@ -1473,9 +1582,7 @@
     window.Sound?.play("recruit");
     const foot = view.root.position.clone();
     if (!View.instant) {
-      FX.beam(foot, state.sides[view.side].color, 0.7, 0.36);
-      FX.ring(foot.clone().setY(foot.y + 0.08), 0xffe6a0, 1.0);
-      FX.emit({ at: foot.clone().setY(foot.y + 0.3), count: 22, radius: 0.35, spread: 0.7, life: 0.9, size: [0.1, 0.01], tone: 0xffe6a0, gain: 1.4, lift: 1.2 });
+      FX.arrive(foot, view.soul.come, state.sides[view.side].color);
     }
     await tween(420, (k) => { view.own.uDissolve.value = 1 - k; });
     view.own.uDissolve.value = 0;
@@ -1487,9 +1594,7 @@
     window.Sound?.play("levelup");
     const foot = old.root.position.clone();
     if (!View.instant) {
-      FX.beam(foot, 0xfff0b8, 1.1, 0.5);
-      FX.flash(foot.clone().setY(foot.y + 1), 0xffe9a0, 4, 0.9);
-      for (let i = 0; i < 3; i++) setTimeout(() => FX.ring(foot.clone().setY(foot.y + 0.1 + i * 0.35), 0xffe9a0, 1.3), i * 130);
+      FX.ascend(foot, old.soul.tail, old.soul.bit, old.soul.bitTone);
     }
     await tween(420, (k) => { old.root.position.y = foot.y + 0.14 * k; });
     View.resync();
@@ -1498,7 +1603,7 @@
     fresh.flashColor = [1, 0.9, 0.6];
     if (!View.instant) FX.emit({ at: chestOf(fresh), count: 40, spread: 2.0, life: 1.0, size: [0.13, 0.01], tone: 0xfff0b8, gain: 1.6, lift: -1.5 });
     floatText(fresh, "Seviye atladı!", "level");
-    await wait(520);
+    await wait(330);
   }
 
   /** Önder gücü: önderden yayılan halka, hedeflerde ışık. */
@@ -1940,6 +2045,28 @@
     water.material.uniforms.uSun.value.copy(lightNow.dir);
   }
 
+  // Saatlere göre renk düzeni: gölgelerin ve ışığın tonu, doygunluk. Sıra LIGHT ile aynıdır.
+  const GRADES = [
+    { lift: [0.03, 0.012, 0.045], gain: [1.05, 0.985, 0.95], vivid: 1.07, bloom: 0.42 }, { lift: [0.0, 0.01, 0.02], gain: [1.03, 1.01, 0.97], vivid: 1.04, bloom: 0.3 }, { lift: [0.012, 0.008, 0.018], gain: [1.045, 1.0, 0.95], vivid: 1.06, bloom: 0.32 },
+    { lift: [0.05, 0.01, 0.05], gain: [1.08, 0.96, 0.92], vivid: 1.1, bloom: 0.46 }, { lift: [0.0, 0.016, 0.06], gain: [0.93, 0.99, 1.1], vivid: 1.02, bloom: 0.55 }, { lift: [0.006, 0.01, 0.06], gain: [0.92, 0.97, 1.12], vivid: 1.0, bloom: 0.58 }, { lift: [0.012, 0.012, 0.03], gain: [1.02, 0.99, 1.0], vivid: 1.05, bloom: 0.52 },
+  ];
+  function focusLens(dt) {
+    const { look } = Lens;
+    const k = Math.min(1, dt * 1.6);
+    const goal = { ...GRADES[Math.max(0, prepared.indexOf(lightTo))], ...(View.sky?.grade || {}) };
+    for (const name of ["lift", "gain"]) for (let i = 0; i < 3; i++) look[name][i] += (goal[name][i] - look[name][i]) * k;
+    for (const name of ["vivid", "bloom"]) look[name] += (goal[name] - look[name]) * k;
+    look.pulse[3] = Math.max(0, look.pulse[3] - dt * 1.9);
+    // Yakın planda arka plan yumuşar; savaş haritasına bakarken her yer nettir.
+    look.focus[0] = cam.dist;
+    look.focus[1] = Math.max(1.1, cam.dist * 0.24);
+    const wanted = View.close ? 1 : View.stage ? 0.55 : 0;
+    look.focus[2] += (wanted - look.focus[2]) * Math.min(1, dt * 5);
+    if (look.focus[2] < 0.01) look.focus[2] = wanted ? 0.011 : 0;
+    FX.light(smokeLight.copy(lightNow.sky).multiplyScalar(0.55 * lightNow.fill).add(fogSun.copy(lightNow.sun).multiplyScalar(0.5 * lightNow.power)));
+  }
+  const smokeLight = new THREE.Color();
+
   // Kulak kameradadır: bakılan yerin arazisi, saat, hava ve çevredeki kalabalık çevre seslerini belirler.
   let nextListen = 0;
   function listen() {
@@ -1978,13 +2105,11 @@
     time += dt;
     const pace = performance.now() < freezeUntil ? 0.04 : 1;
     for (const entry of [...tweens]) {
-      entry.age += dt * 1000 * View.speed * View.haste * pace;
+      entry.age += dt * 1000 * TEMPO * View.speed * View.haste * View.rush * pace;
       const k = Math.min(1, entry.age / entry.ms);
       entry.step(k);
-      if (k >= 1) {
-        tweens.delete(entry);
-        entry.resolve();
-      }
+      if (k >= entry.early) entry.resolve();
+      if (k >= 1) tweens.delete(entry);
     }
     View.onFrame?.(dt);
     placeCamera(dt);
@@ -1992,9 +2117,11 @@
     if (closeCast) clearStage();
     skyDome.visible = cam.pitch < 0.7;
     skyDome.position.copy(camera.position);
+    for (const view of dying) animateUnit(view, dt * View.speed);
     for (const view of units.values()) {
       animateUnit(view, dt * View.speed);
-      if (View.stage) view.badge.visible = view.ring.visible = false;
+      if (View.stage) view.ring.visible = false;
+      placeTag(view);
     }
     for (const { cloth, phase } of waving) cloth.rotation.y = 0.16 * Math.sin(time * 1.3 + phase) - 0.08;
     F.shared.uTime.value = time;
@@ -2029,7 +2156,8 @@
       renderer.shadowMap.needsUpdate = true;
       shadowAnchor = anchor;
     }
-    renderer.render(scene, camera);
+    focusLens(dt);
+    Lens.render(renderer, scene, camera, View.stage ? null : hud);
     View.frames += 1;
     adaptQuality(dt);
   }
@@ -2164,6 +2292,8 @@
     const night = shared.uNight.value;
     shared.uNight.value = 0;
     const cold = F.shared.uTime.value;
+    const mapping = renderer.toneMapping;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(target);
     renderer.clear();
@@ -2171,6 +2301,7 @@
     const pixels = new Uint8Array(size * size * 4);
     renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
     renderer.setRenderTarget(null);
+    renderer.toneMapping = mapping;
     renderer.setClearColor(0x05070b, 1);
     shared.uNight.value = night;
     F.shared.uTime.value = cold;
@@ -2226,6 +2357,7 @@
     lightFrom = lightTo;
     FX.init(scene);
     FX.update(0, 0, 600);
+    FX.warm();
     window.addEventListener("resize", resize);
     canvas.addEventListener("webglcontextlost", () => View.onLost?.());
     // three.js kendi iç durumunu bu olayda yeniler; dünyayı ondan sonra kurarız.
@@ -2248,9 +2380,10 @@
   /** Haritayı ve kaleleri kurar; taraf renkleri için durum gerekir. */
   function clearWorld() {
     if (!world) return;
-    for (const view of [...units.values()]) disposeView(view);
+    for (const view of [...units.values(), ...dying]) disposeView(view);
     for (const view of statues.values()) {
       scene.remove(view.root);
+      hud.remove(view.badge);
       view.material.dispose();
     }
     statues.clear();
@@ -2294,7 +2427,7 @@
       buildPrints();
     } else {
       fires.clear();
-      for (const view of [...units.values()]) disposeView(view);
+      for (const view of [...units.values(), ...dying]) disposeView(view);
     }
     E.adopt(state);
     sync(state);
@@ -2336,7 +2469,7 @@
     /** Dünya kurulmadan önce portre çekebilmek için. */
     adopt(newState) { state = newState; },
     resync() { sync(state, ...lastSight); },
-    speed: 1, haste: 1, shake: 0, close: false, closeUp: "key", showGrid: true,
+    speed: 1, haste: 1, rush: 1, shake: 0, close: false, closeUp: "key", showGrid: true,
     /** Sekme gizliyken kare çizilmez; canlandırma beklenirse savaş durur, o yüzden anında geçilir. */
     get instant() { return instantly || View.skip || document.hidden; },
     /** Kalabalık savaşta uzaktaki tek bir hamleyi canlandırmadan geçmek için. */

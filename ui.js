@@ -1452,6 +1452,7 @@
     $("ipucu").hidden = true;
     try {
       events = E.apply(state, action);
+      thinkAhead(events);
       for (const event of events) {
         await show(event);
         if (running !== session) return events;
@@ -1584,7 +1585,7 @@
     switch (event.type) {
       case "move": {
         const foreign = event.side !== viewer();
-        await V.playMove(event, foreign ? seen : null);
+        await V.playMove(event, foreign ? seen : null, foreign && !seen && !event.ambushed);
         if (event.ambushed) {
           if (!foreign) {
             window.Sound.play("thud");
@@ -1613,7 +1614,7 @@
           V.floatText(event.id, relic.name, "level");
           note(`${actor.name} bir yadigâr buldu: ${relic.name} (${relic.note}).`);
         }
-        await V.wait(500);
+        await V.wait(300);
         break;
       case "recruit":
         syncView();
@@ -1756,7 +1757,7 @@
         banner(`${fallen.name} düştü`, event.by === null ? "" : `${sideOf(event.by).name} devirdi`);
         note(`${fallen.name} savaştan düştü, köyleri sahipsiz kaldı.`);
         refresh();
-        await V.wait(1300);
+        await V.wait(900);
         if (mine && state.winner === null) note("Önderin düştü. Savaşı izlemeye devam edebilirsin.");
         break;
       }
@@ -1783,7 +1784,7 @@
           else V.floatText(heal.id, "zehir geçti", "heal", 200);
         }
         if (event.freed) note("Şifacının yanındaki heykel yeniden ete kemiğe büründü.");
-        await V.wait(900);
+        await V.wait(260);
         break;
       default:
     }
@@ -1873,6 +1874,22 @@
     });
   }
 
+  /** Bilgisayar, önceki hamle oynanırken sıradakini düşünür; ekran onu beklemez. */
+  let ahead = null;
+  const stamp = () => `${digest()}|${state.side}|${state.turn}|${state.seed}|${JSON.stringify(state.aiDone || "")}`;
+  function thinkAhead(events) {
+    ahead = null;
+    const next = state.sides[state.side];
+    if (replay || plan || state.winner !== null || next.controller !== "ai" || next.out || (Net.active && !Net.host)) return;
+    if (events.some((event) => event.type === "advance")) return;
+    ahead = { stamp: stamp(), answer: think() };
+  }
+  function nextThought() {
+    const ready = ahead?.stamp === stamp() ? ahead.answer : null;
+    ahead = null;
+    return ready || think();
+  }
+
   async function runComputer() {
     const running = session;
     let asked = false;
@@ -1902,13 +1919,13 @@
         origin = message.from || "";
       } else if (Net.active) {
         // Bilgisayarı yalnız oda sahibi düşünür; ötekilerin kura durumu bozulmasın diye yalnız hamlesi alınır.
-        const thought = await think();
+        const thought = await nextThought();
         if (running !== session) return;
         if (state.sides[state.side] !== side) continue;
         ({ action } = thought);
         state.aiDone = thought.aiDone;
       } else {
-        const thought = await think();
+        const thought = await nextThought();
         if (running !== session) return;
         ({ action } = thought);
         state.aiDone = thought.aiDone;
@@ -1919,7 +1936,7 @@
       V.skip = !worthWatching(action, actor);
       if (at !== undefined && !V.instant && !V.isOnScreen(at)) {
         V.focus(at);
-        await V.wait(260);
+        await V.wait(150);
       }
       const quick = V.instant;
       let done;
@@ -1931,7 +1948,7 @@
       // Bilgisayarın hamlesi beklenmedik biçimde tutmazsa aynı hamleyi sonsuza dek denemesin.
       if (done.failed && side.controller === "ai" && running === session && action.type !== "end") await perform({ type: "end" });
       if (quick) await breathe();
-      else if (at !== undefined) await V.wait(action.type === "attack" ? 160 : 40);
+      else if (at !== undefined && action.type === "attack") await V.wait(60);
     }
     if (running === session && state.winner !== null) await finishGame();
   }
@@ -2601,9 +2618,15 @@
     });
     window.addEventListener("keyup", (event) => keys.delete(event.key.toLocaleLowerCase("en")));
     window.addEventListener("blur", () => keys.clear());
+    /** Sıra başkasındayken biraz daha hızlı; Boşluk basılıyken dört kat. */
+    const hurry = () => {
+      const waiting = playing && !replay && !isHumanTurn();
+      V.rush = waiting ? (keys.has(" ") ? 4 : 1.25) : 1;
+    };
 
     let minimapClock = 0;
     V.onFrame = (dt) => {
+      hurry();
       const pan = V.cam.dist * dt * 0.9;
       const x = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
       const z = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);

@@ -196,7 +196,8 @@
           totalEmissiveRadiance += (diffuseColor.rgb + 0.03) * edge * mix(vec3(0.5, 0.55, 0.62), vec3(0.24, 0.34, 0.68), uNight) * ${hero ? "0.9" : "0.35"};
           totalEmissiveRadiance += vec3(0.1, 0.32, 0.75) * uCold * (0.25 + edge);
           if (uDissolve > 0.0) totalEmissiveRadiance += vec3(3.4, 1.1, 0.25) * smoothstep(uDissolve + 0.09, uDissolve, ash);`);
-      if (!hero) f = f.replace("#include <output_fragment>", "outgoingLight = veiled(outgoingLight, vFlat);\n#include <output_fragment>");
+      // Çok dar parıltılar tek pikselde patlamasın: yansıyan ışık sınırlanır, ışıyan yerler serbesttir.
+      f = f.replace("#include <output_fragment>", `outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(2.2) + totalEmissiveRadiance * 2.0); ${hero ? "" : "outgoingLight = veiled(outgoingLight, vFlat);"}\n#include <output_fragment>`);
       if (hero) {
         f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vFx.g + (0.5 - relief) * 0.3 + (vFx.r > 0.4 ? (0.5 - stain) * 0.42 : 0.0), 0.08, 1.0); roughnessFactor = mix(roughnessFactor, 0.95, uStone);")
           .replace("#include <metalnessmap_fragment>", "float metalnessFactor = (vKind == 12 ? mix(vFx.r, 0.85, smoothstep(0.75, 0.95, relief)) : vFx.r) * (1.0 - uStone);")
