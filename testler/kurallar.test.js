@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { load } = require("./yukle.js");
 
-const { Engine: E, Campaigns, Hero, Conquest, Daily, Dungeon } = load(["data.js", "engine.js", "saha.js", "nizam.js", "ai.js", "campaign.js", "campaign2.js", "kahraman.js", "zindan.js", "fetih.js", "gunluk.js"]);
+const { Engine: E, Nizam, Campaigns, Hero, Conquest, Daily, Dungeon } = load(["data.js", "engine.js", "saha.js", "nizam.js", "ai.js", "campaign.js", "campaign2.js", "kahraman.js", "zindan.js", "fetih.js", "gunluk.js"]);
 const game = (extra = {}) => E.newGame({
   map: { id: "taskopru" }, seed: 5, relics: false, weather: false,
   sides: [{ faction: "human", controller: "human" }, { faction: "elf", controller: "remote" }], ...extra,
@@ -389,4 +389,118 @@ test("Unutulmuş Yaprak yetenekler sıfırlanınca ikinci bir büyü vermez", ()
   assert.equal(Hero.mend({ skills: { yaprak: 1 } }).leaf, true);
   assert.equal(Hero.mend({ skills: {}, leaf: true }).leaf, true);
   assert.equal(Hero.mend({}).leaf, false);
+});
+
+test("savunma duruşu hasarı azaltır, hücumu keser, kendi turunda kalkar", () => {
+  const { s, me, foe } = duel();
+  const before = E.attackOptions(s, me, me.hex, foe)[0].sim.a.dmg;
+  refused(s, { type: "brace", id: foe.id }, /senin değil/);
+  E.apply(s, { type: "end" });
+  assert.equal(E.problem(s, { type: "brace", ids: [foe.id, foe.id] }), "Geçersiz hamle.");
+  E.apply(s, { type: "brace", ids: [foe.id] });
+  assert.deepEqual([foe.brace, foe.moves, foe.attacksLeft], [true, 0, 0]);
+  refused(s, { type: "brace", id: foe.id }, /zaten savunmada/);
+  E.apply(s, { type: "end" });
+  s.turn = s.firstTurn;
+  assert.ok(E.attackOptions(s, me, me.hex, foe)[0].sim.a.dmg < before);
+  const rider = E.spawn(s, "horseman", 0, me.hex);
+  const [lance] = rider.attacks;
+  const hit = () => E.attackOptions(s, rider, rider.hex, foe).find((o) => o.weapon === lance).sim.a.notes.includes("hücum ×2");
+  assert.equal(hit(), false);
+  foe.brace = false;
+  assert.equal(hit(), true);
+  foe.brace = true;
+  E.apply(s, { type: "end" });
+  assert.equal(foe.brace, false);
+});
+
+test("iki düşman deviren nişan seçer; sunulmayan nişan verilmez", () => {
+  const { s, me } = duel();
+  Nizam.slain(s, me);
+  assert.equal(me.due, undefined);
+  const [event] = Nizam.slain(s, me);
+  assert.equal(event.type, "due");
+  assert.equal(new Set(me.due).size, 2);
+  const other = Object.keys(Nizam.HONORS).find((id) => !me.due.includes(id));
+  refused(s, { type: "honor", id: me.id, pick: other }, /nişan yok/);
+  me.due = ["kaya", "yel"];
+  const [life, moves] = [me.maxHp, me.mp];
+  E.apply(s, { type: "honor", id: me.id, pick: "kaya" });
+  assert.equal(me.maxHp, life + 6);
+  assert.equal(me.due, undefined);
+  me.due = ["yel", "diri"];
+  E.apply(s, { type: "honor", id: me.id, pick: "yel" });
+  assert.equal(me.mp, moves + 1);
+  assert.equal(Nizam.titleOf(me), "Alp");
+});
+
+test("köy yapıları: yalnız kendi köyüne, parayla; değirmen gelir, kule ok, şifahane can verir", () => {
+  const s = game();
+  const me = E.leaderOf(s, 0);
+  const [hex] = Object.keys(s.villages).map(Number);
+  const build = (what) => ({ type: "build", hex, what });
+  refused(s, build("kule"), /kendi köyüne/);
+  s.villages[hex] = 0;
+  refused(s, build("kule"), /askerin durmalı/);
+  me.hex = hex;
+  refused(s, build("constructor"), /yapı yok/);
+  const income = E.economy(s, 0).income;
+  E.apply(s, build("degirmen"));
+  assert.equal(E.economy(s, 0).income, income + 2);
+  refused(s, build("kule"), /zaten bir yapı/);
+  s.builds[hex] = "sifahane";
+  me.hp = 5;
+  E.apply(s, { type: "end" });
+  const foe = E.leaderOf(s, 1);
+  foe.hex = E.near(hex)[0];
+  E.apply(s, { type: "end" });
+  assert.ok(me.hp >= 19, `şifahane 14 iyileştirmeli, can ${me.hp}`);
+  s.builds[hex] = "kule";
+  E.apply(s, { type: "end" });
+  const hp = foe.hp;
+  const shot = E.apply(s, { type: "end" }).find((e) => e.type === "volley");
+  assert.equal(shot.shots[0].id, foe.id);
+  assert.ok(foe.hp < hp);
+});
+
+test("gök olayları: önceden bilinir, ışığı değiştirir, aynı tohumda aynıdır", () => {
+  const seen = new Set();
+  for (let seed = 1; seed < 40; seed++) {
+    const runs = [0, 1].map(() => {
+      const s = game({ seed });
+      const log = [];
+      for (let i = 0; i < 40; i++) for (const e of E.apply(s, { type: "end" })) if (["foretell", "omen", "stars"].includes(e.type)) log.push([s.turn, e]);
+      return log;
+    });
+    assert.deepEqual(runs[0], runs[1]);
+    for (const [turn, e] of runs[0]) {
+      if (e.type === "foretell") assert.ok(e.from >= turn);
+      if (e.type === "omen") seen.add(e.omen);
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(Nizam.OMENS).sort());
+  const s = game();
+  s.turn = 5;
+  s.omen = { id: "kanli", from: 5, to: 6 };
+  assert.equal(Nizam.light(s), -40);
+  s.omen = { id: "tutulma", from: 3, to: 3 };
+  assert.equal(Nizam.light(s, 3), 0);
+  assert.equal(Nizam.light(s, 5), E.todAt(5).bonus);
+  const cave = game({ map: { id: "derinyol" } });
+  assert.equal(cave.omensOn, undefined);
+});
+
+test("her birimin yükseleceği birim, ırkı ve yürüyüşü vardır; üst seviye alttakinden güçlüdür", () => {
+  for (const [key, type] of Object.entries(E.TYPES)) {
+    assert.ok(E.RACES[type.race], `${key}: ırk`);
+    assert.ok(E.MOVETYPE[type.move], `${key}: yürüyüş`);
+    for (const special of type.attacks.flatMap((a) => a.specials)) assert.ok(E.SPECIALS[special], `${key}: ${special}`);
+    for (const ability of type.abilities) assert.ok(E.ABILITIES[ability], `${key}: ${ability}`);
+    for (const next of type.adv) {
+      assert.ok(E.TYPES[next], `${key} -> ${next}`);
+      assert.equal(E.TYPES[next].level, type.level + 1, `${key} -> ${next}`);
+      assert.ok(E.TYPES[next].hp > type.hp || ["deathblade", "shadow", "ghost", "wraith", "elfdruid"].includes(next), `${key} -> ${next} canı`);
+    }
+  }
+  for (const faction of Object.values(E.FACTIONS)) for (const unit of Object.keys(faction.recruits)) assert.ok(E.TYPES[unit], unit);
 });

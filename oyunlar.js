@@ -14,6 +14,8 @@
     ejder: { name: "Kadim Ejderha", theme: "yaz", faction: "drake", color: "#8c2a1c", life: 190, share: 0.55, note: "Ateş püskürtür, ormanı yakar, sonra havalanır ve yavrularını çağırır." },
     golem: { name: "Lav Golemi", theme: "lav", faction: "dwarf", color: "#c9581c", life: 185, share: 0.75, note: "Yeri sarsıp yavaşlatır, kabuğu sertleşir, kızgın taşları canlandırır." },
     sahmeran: { name: "Şahmeran Basilisk", theme: "magara", faction: "naga", color: "#6f8a2c", life: 100, share: 0.4, note: "Bakışı taşa çevirir, zehir saçar, karanlığa karışır." },
+    kemik: { name: "Kemik Ejderha", theme: "kis", faction: "undead", color: "#5f8f86", life: 170, share: 0.6, note: "Mezar soğuğuyla can emer, kemik kanatlarıyla havalanır, ölüleri ayağa kaldırır." },
+    yilan: { name: "Deniz Yılanı", theme: "yaz", faction: "naga", color: "#2f8f96", life: 165, share: 0.6, note: "Dalgalarıyla yavaşlatır, pullarını kenetler, derinlerden yengeçlerini çağırır." },
   };
   const dice = (seed) => {
     let s = (seed % 2147483646) + 1;

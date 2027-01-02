@@ -260,12 +260,12 @@ body::after { bottom: 0; }
 body.yakin::before, body.yakin::after { height: 8vh; }
 #ust, #yan, #anamenu, #diyalog, #yukleme { z-index: 2; }
 #perde { z-index: 4; }
-#sohbet { position: fixed; z-index: 2; left: 12px; bottom: 190px; width: 400px; padding: 8px 12px; border-color: var(--gok); }
-#plan, #tekrar { position: fixed; z-index: 1; left: calc((100% - var(--yan)) / 2); bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 9px 14px; white-space: nowrap; }
+#sohbet { position: fixed; z-index: 3; left: 16px; bottom: calc(var(--kart, 30px) + 190px); width: 400px; padding: 8px 12px; border-color: var(--gok); }
+#plan, #tekrar { position: fixed; z-index: 3; left: 50%; bottom: 132px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 9px 14px; white-space: nowrap; }
 #plan b { font: 500 20px var(--baslik); color: var(--altin); }
 #plan span, #tekrar span { color: var(--soluk); min-width: 130px; }
 #tekrar input { width: min(300px, 26vw); }
-#odul { position: fixed; z-index: 6; left: 12px; bottom: 12px; width: 330px; pointer-events: none; }
+#odul { position: fixed; z-index: 6; right: 16px; top: 60px; width: 330px; pointer-events: none; }
 .odul { display: flex; gap: 14px; padding: 13px 16px; }
 .odul small { color: var(--soluk); }
 
@@ -446,7 +446,7 @@ table { border-collapse: collapse; width: 100%; }
 @keyframes bekle { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* ==== Eğitim ==== */
-#egitim { position: fixed; z-index: 2; left: calc((100% - var(--yan)) / 2); top: calc(var(--ust) + 14px); transform: translateX(-50%); width: min(540px, 60vw); padding: 13px 18px 15px; }
+#egitim { position: fixed; z-index: 2; left: 50%; top: 112px; transform: translateX(-50%); width: min(540px, 60vw); padding: 13px 18px 15px; }
 #egitim h3 { margin: 0 0 4px; font-size: 22px; line-height: 1.1; }
 #egitim p { margin: 0; }
 #egitim small { float: right; color: var(--soluk); }

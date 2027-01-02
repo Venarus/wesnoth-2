@@ -1025,6 +1025,7 @@
       }
       const onBridge = !view.flying && (deckOf(next) !== null || deckOf(previous) !== null);
       faceHex(view, next);
+      if (window.Sound) window.Sound.spot = spotOf(view);
       window.Sound?.play(view.flying ? "wing" : "wsd".includes(E.MAP[next]) ? "splash" : "step", { gain: view.giant ? 1.4 : view.mounted ? 0.9 : 0.7, rate: view.giant ? 0.6 : view.mounted ? 0.85 : 1 });
       if (!view.flying) footprints(view, from, to, next);
       await tween(view.mounted || view.flying ? 105 : 145, (k) => {
@@ -1224,6 +1225,9 @@
   /** Birimin gövde ortası; dev canavarda daha yukarıda. */
   const chestOf = (view) => view.root.position.clone().add(new THREE.Vector3(0, view.giant ? 1.15 : view.mounted ? 0.95 : 0.78, 0));
 
+  /** Birimin ekrandaki yatay yeri, -1 sol .. 1 sağ: sesi oradan gelir. */
+  const spotOf = (view) => clamp(view.root.position.clone().project(camera).x, -1, 1);
+
   /** Kısa donma: ağır vuruşun ağırlığı hissedilsin. */
   let freezeUntil = 0;
   const hitStop = (ms) => { if (!View.instant) freezeUntil = performance.now() + ms / View.speed; };
@@ -1292,7 +1296,8 @@
         View.shake = Math.min(1, (strong ? 0.35 : 0.18) + strike.dmg / 40);
         hitStop(strong ? 62 : 30);
       }
-      sound?.hit(weapon, style, foe.race, strong);
+      if (sound) sound.spot = spotOf(foe);
+      sound?.hit(weapon, style, foe.race, strong, (E.TYPES[foe.type].resist?.blade ?? E.MOVETYPE[E.TYPES[foe.type].move].resist.blade) >= 20);
       if (!fatal && (strong || Math.random() < 0.4)) sound?.voice(foe.race, "hurt", foe.voice);
       floatText(foe, `−${strike.dmg}`, strong ? "damage big" : "damage");
       if (strike.poisoned) {
@@ -1322,6 +1327,8 @@
         view.root.position.copy(home);
       }
     };
+    if (sound) sound.spot = spotOf(me);
+    if (finale) sound?.play("riser", { gain: 0.8 });
     if (turn % 3 === 0 || strong) sound?.voice(me.race, "attack", me.voice);
 
     if (motion.hit) {
@@ -1840,7 +1847,7 @@
     const view = units.get(event.id);
     if (!view) return;
     if (heard()) window.Sound?.play("roar");
-    const tone = { ejder: 0xff6a1a, golem: 0xc8a070, sahmeran: 0x9be04a }[event.kind];
+    const tone = { ejder: 0xff6a1a, golem: 0xc8a070, sahmeran: 0x9be04a, kemik: 0x6fe0c0, yilan: 0x5ac8e8 }[event.kind];
     const mouth = chestOf(view).setY(view.root.position.y + 1.5);
     View.shake = 1;
     await tween(650, (k) => {

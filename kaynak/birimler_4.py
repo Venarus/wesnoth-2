@@ -300,11 +300,18 @@ def yeti(rank):
         f.hard(merge(*lower), "yetifur", "fore" + bone[-1])
     # Bas cevresinde yele ve boynuz
     s, c, mane = f.hs, f.c, []
-    for i in range(70):
-        a = rnd.uniform(-2.5, 2.5) + math.pi / 2
-        p = c + np.array([math.cos(a) * .10, .02 + math.sin(a) * .09, rnd.uniform(-.06, .10)]) * s
-        d = np.array([math.cos(a), math.sin(a), .1])
-        mane.append(tube([p, p + d * .05 * s, p + d * .07 * s - np.array([0, 0, .13]) * s], np.array([.022, .018, .001]) * s, 4))
+    # Kafatasini izleyen post: tepeden enseye taranmis, yuzun cevresinde sakala inen uzun tutamlar.
+    for i in range(190):
+        phi = rnd.uniform(-.55, 1.45)
+        a = rnd.uniform(0, math.tau)
+        front = math.cos(a + math.pi / 2)  # 1: yuz yonu
+        if front > .45 and phi < .95:
+            continue
+        d = np.array([math.cos(a) * math.cos(phi), math.sin(a) * math.cos(phi), math.sin(phi)])
+        p = c + (np.array([0, .018, .018]) + d * np.array([.088, .098, .112])) * s
+        sweep = np.array([d[0] * .05, d[1] * .05 + .035, 0])
+        fall = .05 + .10 * (1 - max(0, d[2])) * rnd.uniform(.7, 1.2)
+        mane.append(tube([p - d * .01 * s, p + (d * .030 + sweep * .4) * s, p + (d * .034 + sweep - np.array([0, 0, fall])) * s], np.array([.024, .019, .001]) * s, 5, flat=.6))
     f.hard(merge(*mane), "yetifur", "head")
     if rank > 1:
         for x in (1, -1):

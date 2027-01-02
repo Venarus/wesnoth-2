@@ -227,6 +227,9 @@
     "cast-shadow": [0.9, 2, (s) => { s.tone("sawtooth", 62, 49, 0.8, 0.2, 0, 0.3); s.tone("sawtooth", 65.5, 52, 0.8, 0.2, 0, 0.3); s.hiss("bandpass", 420, 1200, 3, 0.7, 0.4, 0, 0.45); }],
     "cast-vine": [0.7, 2, (s) => { [0, 0.07, 0.13, 0.22, 0.28, 0.37, 0.43].forEach((at) => s.wood(0.17, at, s.vary(180, 0.35))); s.hiss("lowpass", 300, 800, 1, 0.55, 0.4, 0, 0.3); }],
     "cast-foxfire": [0.7, 2, (s) => { s.hiss("lowpass", 300, 1500, 0.8, 0.5, 0.5, 0, 0.2); s.chord([740, 988, 1480], 0.05, 0.5, 0.05, "sine"); }],
+    "cast-water": [0.8, 2, (s) => { s.hiss("lowpass", 420, 1500, 0.9, 0.6, 0.6, 0, 0.3); [0.1, 0.2, 0.31, 0.4, 0.5].forEach((at) => s.tone("sine", s.vary(460, 0.3), 980, 0.09, 0.14, at, 0.004)); }],
+    "cast-star": [0.9, 2, (s) => { [1175, 1480, 1760, 2217, 2960].forEach((f, i) => s.tone("sine", f, f * 1.01, 0.5, 0.09, i * 0.08, 0.02)); s.throat({ pitch: 440, bend: [0.96, 1.05, 1], length: 0.75, gain: 0.16, vowel: [700, 1150, 2900], breath: 0.1, attack: 0.3 }); }],
+    water: [0.9, 3, (s) => { s.hiss("lowpass", 3200, 420, 0.7, 0.5, 1, 0, 0.004); s.hiss("bandpass", 1400, 3000, 0.9, 0.3, 0.5, 0.04); [0.06, 0.13, 0.2, 0.3, 0.38].forEach((at) => s.tone("sine", s.vary(560, 0.35), 1200, 0.07, 0.13, at, 0.003)); s.thump(70, 0.2, 0.55); }],
     "cast-web": [0.6, 2, (s) => { s.hiss("highpass", 2600, 5200, 1, 0.4, 0.3, 0, 0.2); s.tone("sine", 620, 1240, 0.4, 0.05, 0, 0.1); }],
     "cast-gaze": [0.7, 1, (s) => { s.tone("sine", 180, 720, 0.6, 0.24, 0, 0.3); s.tone("sine", 186, 735, 0.6, 0.24, 0, 0.3); }],
     "release-push": [0.4, 2, (s) => { s.hiss("lowpass", 1800, 500, 0.8, 0.32, 0.8, 0, 0.01); }],
@@ -256,11 +259,31 @@
     win: [2.4, 1, (s) => { s.chord([392, 523, 659, 784, 1047], 0.15, 1.0, 0.2); s.chord([196, 261], 0.3, 1.6, 0.16); }],
     lose: [2.4, 1, (s) => { s.chord([392, 349, 311, 261], 0.26, 1.1, 0.2); s.tone("sine", 65, 60, 2.0, 0.3, 0.2, 0.2); }],
     coin: [0.5, 2, (s) => { s.metal(s.vary(3100, 0.08), 0.24, 0.1); s.metal(s.vary(3700, 0.08), 0.3, 0.1, 0.07); }],
+    // yeni çağ: savunma, nişan, yapı, gök olayları
+    brace: [0.5, 2, (s) => { s.wood(0.5, 0, s.vary(190)); s.thump(s.vary(82), 0.16, 0.7, 0.01); s.metal(s.vary(620), 0.28, 0.1, 0.015, 0.6); s.hiss("bandpass", 900, 500, 1, 0.14, 0.25, 0.05); }],
+    honor: [1.7, 1, (s) => { [[196, 0], [294, 0.15], [392, 0.3]].forEach(([pitch, at], i) => s.throat({ pitch, bend: [1, 1.01, 1], length: i === 2 ? 0.95 : 0.2, gain: 0.3, vowel: [500, 1050, 2600], breath: 0.03, at, attack: 0.02 })); s.chord([784, 988, 1175, 1568], 0.07, 0.9, 0.06, "sine", 0.34); s.tone("sine", 98, 97, 0.9, 0.22, 0.3, 0.02); }],
+    build: [1.3, 2, (s) => { [0, 0.19, 0.38, 0.5, 0.72].forEach((at, i) => { s.wood(0.55, at, s.vary(i === 4 ? 210 : 420, 0.08)); s.metal(s.vary(1900, 0.06), 0.12, 0.05, at + 0.004, 0.7); }); s.thump(70, 0.25, 0.8, 0.74); s.hiss("lowpass", 800, 260, 0.8, 0.4, 0.35, 0.74, 0.02); }],
+    star: [1.1, 3, (s) => { s.tone("sine", 2400, 620, 0.22, 0.2, 0, 0.01); s.thump(64, 0.3, 0.8, 0.14); s.hiss("highpass", 5200, 8200, 1, 0.5, 0.25, 0.14, 0.01); [1319, 1760, 2217, 2637, 3520].forEach((f, i) => s.tone("sine", s.vary(f, 0.01), f, 0.5, 0.1, 0.16 + i * 0.05, 0.002)); }],
+    omen: [2.2, 1, (s) => { s.tone("sine", 220, 219, 1.9, 0.32, 0, 0.006); s.tone("sine", 606, 604, 1.2, 0.12, 0, 0.004); s.tone("sine", 1190, 1186, 0.7, 0.05); s.chord([440, 554, 659], 0.16, 1.1, 0.06, "sine", 0.3); }],
+    "omen-kanli": [3.4, 1, (s) => { [0, 0.34, 1.3, 1.64].forEach((at) => s.thump(44, 0.28, 1.1, at)); s.tone("sawtooth", 55, 52, 3.1, 0.16, 0, 0.7); s.tone("sawtooth", 58.3, 54, 3.1, 0.14, 0, 0.9); s.throat({ pitch: 78, bend: [0.9, 1, 0.94], length: 2.6, gain: 0.3, vowel: [300, 620, 2100], breath: 0.3, attack: 0.9, at: 0.5 }); s.hiss("bandpass", 300, 900, 2, 2.4, 0.25, 0.6, 1.2); }],
+    "omen-yildiz": [3.0, 1, (s) => { [1047, 1319, 1568, 2093, 2637, 3136, 2637, 3520, 4186].forEach((f, i) => s.tone("sine", s.vary(f, 0.004), f, 0.9, 0.1, i * 0.13, 0.004)); s.chord([262, 392, 523], 0.05, 2.5, 0.1, "sine"); s.hiss("highpass", 6000, 10000, 1, 2.2, 0.08, 0.2, 0.8); }],
+    "omen-tutulma": [3.4, 1, (s) => { s.metal(98, 3.0, 0.34, 0, 0.5); s.tone("sine", 147, 92, 2.8, 0.3, 0.1, 0.3); s.tone("sawtooth", 73, 46, 2.9, 0.16, 0.2, 0.6); s.hiss("lowpass", 1600, 140, 0.8, 2.6, 0.5, 0.1, 0.5); }],
+    "omen-safak": [3.2, 1, (s) => { [[196, 0], [247, 0.25], [294, 0.5], [392, 0.75]].forEach(([pitch, at]) => s.throat({ pitch, bend: [1, 1.01, 1], length: 2.3 - at, gain: 0.16, vowel: [560, 1000, 2600], breath: 0.06, attack: 0.5, at })); s.chord([784, 988, 1175, 1568], 0.16, 1.6, 0.07, "sine", 0.9); }],
+    "omen-hasat": [2.4, 1, (s) => { [0, 0.22, 0.44, 0.88, 1.1, 1.32].forEach((at, i) => s.metal([880, 1109, 1319, 1319, 1109, 1760][i], 0.9, 0.13, at, 0.4)); s.chord([220, 277, 330], 0.04, 1.9, 0.1, "triangle"); }],
+    // vuruşun altındaki ağırlık ve bitirici vuruşun yükselişi
+    sub: [0.5, 2, (s) => { s.tone("sine", s.vary(92), 34, 0.42, 1.1, 0, 0.002); s.hiss("lowpass", 260, 90, 0.8, 0.22, 0.6, 0, 0.002); }],
+    riser: [0.7, 2, (s) => { s.hiss("bandpass", 260, 3200, 1.6, 0.55, 0.5, 0, 0.42); s.tone("sine", 110, 420, 0.52, 0.14, 0, 0.4); }],
+    hover: [0.06, 2, (s) => { s.wood(0.12, 0, s.vary(1150, 0.05)); }],
+    // birim seçilince: zırh, kumaş ya da post kıpırtısı
+    "gear-metal": [0.35, 4, (s) => { [0, 0.05, 0.11].forEach((at, i) => s.metal(s.vary([2100, 1500, 2600][i], 0.15), 0.1, 0.045, at + Math.random() * 0.02, 0.6)); s.hiss("bandpass", 1500, 900, 1, 0.16, 0.18, 0, 0.02); }],
+    "gear-cloth": [0.3, 3, (s) => { s.hiss("bandpass", s.vary(1300), 2400, 0.9, 0.12, 0.3, 0, 0.03); s.hiss("bandpass", 2300, 1100, 0.9, 0.12, 0.22, 0.1, 0.02); }],
+    "gear-beast": [0.45, 3, (s) => { s.hiss("lowpass", s.vary(520), 260, 1.2, 0.34, 0.55, 0, 0.09); s.thump(s.vary(74), 0.12, 0.3, 0.05); }],
     page: [0.35, 2, (s) => { s.hiss("bandpass", 2200, 4200, 0.8, 0.22, 0.28, 0, 0.08); s.hiss("highpass", 3500, 2500, 0.8, 0.09, 0.14, 0.16, 0.02); }],
   };
 
   // Irkların sesi: perde, ünlüler, nefes ve hırıltı.
   const VOICES = {
+    ogre: { pitch: 60, scale: 0.72, breath: 0.7, rough: 0.5 }, yeti: { pitch: 66, scale: 0.72, breath: 0.9, rough: 0.7 }, oni: { pitch: 70, scale: 0.76, breath: 0.6, rough: 0.65 }, spirit: { hiss: 900 }, wolf: { pitch: 118, scale: 0.9, breath: 0.9, rough: 0.9 }, engine: { creak: 200 },
     human: { pitch: 128, scale: 1, breath: 0.35 }, nomad: { pitch: 138, scale: 1.02, breath: 0.35 }, mer: { pitch: 150, scale: 1.04, breath: 0.4 }, elf: { pitch: 186, scale: 1.13, breath: 0.45, gain: 0.8 },
     dwarf: { pitch: 98, scale: 0.92, breath: 0.35, rough: 0.2 }, orc: { pitch: 84, scale: 0.85, breath: 0.6, rough: 0.55 }, troll: { pitch: 58, scale: 0.7, breath: 0.6, rough: 0.6 }, goblin: { pitch: 210, scale: 1.18, breath: 0.5, rough: 0.35 },
     frost: { pitch: 92, scale: 0.88, breath: 0.6, rough: 0.25 }, drake: { pitch: 72, scale: 0.78, breath: 1, rough: 0.7 }, naga: { hiss: 3200 }, saurian: { hiss: 4200 }, beast: { hiss: 2400 }, bat: { squeak: 2900 }, gryphon: { squeak: 1500 },
@@ -359,6 +382,7 @@
     if (!context || muted || !(RECIPES[name] || TAPES[name]) || document.hidden || (window.View?.stage && name !== "click" && name !== "page")) return;
     // Aynı ses aynı anda üst üste binmesin.
     const now = context.currentTime;
+    pan = pan || Sound.spot * 0.6;
     if (now - (last.get(name) ?? -1) < 0.03) return;
     last.set(name, now);
     const buffer = await pick(name);
@@ -391,9 +415,9 @@
   const SPEAKS = {
     human: [["human", 1]], nomad: [["human", 1.03]], mer: [["human", 1.08]], elf: [["human", 1.12]], japan: [["japan", 1], ["human", 1.02]],
     dwarf: [["dwarf", 0.9], ["human", 0.86]], frost: [["dwarf", 0.82], ["human", 0.8]], orc: [["orc", 1]], troll: [["troll", 0.9]], goblin: [["goblin", 1.15]],
-    undead: [["undead", 1]], drake: [["drake", 1]], beast: [["beast", 1]], monster: [["monster", 0.8]],
+    ogre: [["troll", 0.82]], yeti: [["troll", 0.95]], oni: [["troll", 1.08], ["orc", 0.84]], undead: [["undead", 1]], drake: [["drake", 1]], beast: [["beast", 1]], monster: [["monster", 0.8]],
   };
-  const HARD = { undead: "bone", wose: "timberhit", wagon: "timberhit", drake: "scale", naga: "scale", saurian: "scale", monster: "scale" };
+  const HARD = { undead: "bone", wose: "timberhit", wagon: "timberhit", engine: "timberhit", drake: "scale", naga: "scale", saurian: "scale", monster: "scale" };
 
   // ---------------------------------------------------------------- çevre
 
@@ -547,7 +571,16 @@
   }
   setInterval(chatter, 450);
 
-  window.Sound = {
+  const Sound = window.Sound = {
+    /** Sesin ekrandaki yeri: -1 sol, 1 sağ. Görüntü her darbede ve adımda yazar. */
+    spot: 0,
+    /** Seçilen birimin üstündekiler kıpırdar. */
+    gear(type) {
+      const E = window.Engine;
+      const beast = ["beast", "monster", "wolf", "bat", "kami", "gryphon", "yeti", "troll", "ogre", "drake", "wose"].includes(type.race);
+      const plated = (type.resist?.blade ?? E.MOVETYPE[type.move].resist.blade) >= 15;
+      play(beast ? "gear-beast" : plated ? "gear-metal" : "gear-cloth", { gain: 0.5, echo: 0.1 });
+    },
     start, play, ambient, RECIPES, render: (name, version = 0) => render(name, version),
     /** Silah havada: üslubuna göre ıslık. */
     swing(style, giant) {
@@ -555,13 +588,14 @@
       if (name) play(name, { rate: giant ? 0.7 : 1 });
     },
     /** Vuruş yerini buldu: silahın sesi, sonra gövdenin sesi. */
-    hit(weapon, style, race, strong) {
-      const magic = { fireball: "fire", breath: "fire", firearrow: "fire", holy: "holy", frost: "ice", shadow: "dark", vine: "vines", gaze: "dark", foxfire: "fire", web: "vines" }[weapon.anim];
+    hit(weapon, style, race, strong, plated = false) {
+      const magic = { fireball: "fire", breath: "fire", firearrow: "fire", holy: "holy", frost: "ice", shadow: "dark", vine: "vines", gaze: "dark", foxfire: "fire", web: "vines", water: "water", star: "holy" }[weapon.anim];
       const name = magic || (weapon.type === "fire" ? "fire" : HIT[style] || "blade");
       play(name, { rate: strong ? 0.86 : 1, gain: strong ? 1.15 : 0.95 });
       if (HARD[race] && !magic) play(HARD[race], { gain: 0.6 });
+      else if (!magic && plated && ["blade", "pierce"].includes(weapon.type)) play("bladearmor", { gain: 0.6, rate: weapon.type === "pierce" ? 1.2 : 1 });
       else if (style === "sword" && Math.random() < 0.3) play("bladearmor", { gain: 0.5 });
-      if (strong) play("thud", { rate: 0.75, gain: 0.7 });
+      if (strong) play("sub", { gain: 0.9, echo: 0.1 });
     },
     parry(style) { play(style === "staff" ? "woodparry" : "parry", { gain: 0.8 }); },
     cast(anim) { play(`cast-${anim}`, { gain: 0.8 }); },

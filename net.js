@@ -125,7 +125,7 @@
   }
 
   const Net = {
-    VERSION: 9, active: false, host: false, code: "", key: "", me: publicOf(SECRET), publicOf, scrub, sha256, makePeer, test,
+    VERSION: 10, active: false, host: false, code: "", key: "", me: publicOf(SECRET), publicOf, scrub, sha256, makePeer, test,
     /** Oyuncuda bağlantının yolu: "dogrudan" ya da "aktarma". */
     way: "",
     /** (kimlik, mesaj) => void. Oyuncuda kimlik her zaman "host". */

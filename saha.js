@@ -450,6 +450,8 @@
     ejder: { type: "elderdragon", brood: "drakeglider", phases: ["Ateş püskürtmeye başladı!", "Havalandı: yakından zor vurulur!", "Yavrularını çağırıyor!"] },
     golem: { type: "lavagolem", brood: "scorpion", phases: ["Yeri sarsıyor: yanındakiler yavaşlar!", "Kabuğu sertleşti!", "Kızgın taşlar canlanıyor!"] },
     sahmeran: { type: "basilisk", brood: "saurian", phases: ["Zehir saçıyor!", "Karanlığa karışıyor: yakından zor vurulur!", "Yavruları yumurtadan çıkıyor!"] },
+    kemik: { type: "bonedragon", brood: "skeleton", phases: ["Mezar soğuğu yayılıyor: yanındakilerin canını emer!", "Kemik kanatları açıldı: yakından zor vurulur!", "Ölüleri ayağa kaldırıyor!"] },
+    yilan: { type: "seaserpent", brood: "crab", phases: ["Dalgalar kabarıyor: yanındakiler yavaşlar!", "Pulları kenetlendi!", "Derinlerden yardım geliyor!"] },
   };
   /** Yaralanan canavar evre atlar. */
   function wounded(state, ...units) {
@@ -459,7 +461,7 @@
       while (unit.boss.phase < 3 && unit.hp <= unit.maxHp * PHASES[unit.boss.phase]) {
         unit.boss.phase += 1;
         if (unit.boss.phase === 2) {
-          if (unit.boss.kind === "golem") unit.ward = true;
+          if (["golem", "yilan"].includes(unit.boss.kind)) unit.ward = true;
           else unit.aloft = true;
         }
         events.push({ type: "phase", id: unit.id, phase: unit.boss.phase, text: BOSSES[unit.boss.kind].phases[unit.boss.phase - 1] });
@@ -476,7 +478,7 @@
       const { kind, phase } = beast.boss;
       // Uyuyan dev yaralanınca ya da sekiz tur sonra uyanır.
       if (state.sides[beast.side].passive && (beast.hp < beast.maxHp || state.turn - state.firstTurn >= 8)) state.sides[beast.side].passive = false;
-      if (kind === "golem" && phase >= 2) beast.ward = true;
+      if (["golem", "yilan"].includes(kind) && phase >= 2) beast.ward = true;
       if (phase >= 1) {
         const span = kind === "ejder" ? 3 : 2;
         const prey = state.units.filter((u) => hostile(state, u.side, beast.side) && distance(u.hex, beast.hex) <= span);
@@ -487,6 +489,12 @@
             else if (kind === "golem") {
               event.damage[unit.id] = scorch(unit, 5, "impact");
               unit.slowed = true;
+            } else if (kind === "yilan") {
+              event.damage[unit.id] = scorch(unit, 4, "cold");
+              unit.slowed = true;
+            } else if (kind === "kemik") {
+              event.damage[unit.id] = scorch(unit, 4, "cold");
+              beast.hp = Math.min(beast.maxHp, beast.hp + 2);
             } else if (!E.hasTrait(unit, "undead")) {
               event.damage[unit.id] = scorch(unit, 3, "arcane");
               unit.poisoned = true;

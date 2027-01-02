@@ -536,7 +536,7 @@
     onEscape = closeWindow;
   }
 
-  const MONSTERS = { people: "Diğerleri", name: "Canavarlar ve Makineler", note: "Yabanın devleri hiçbir sancağa bağlı değildir. Mancınık surlu, gemiler denizli haritalarda her orduda kurulur.", leader: "basilisk", recruits: { lavagolem: 1, elderdragon: 1, caravan: 1, catapult: 1, transport: 1, warship: 1 }, power: null };
+  const MONSTERS = { people: "Diğerleri", name: "Canavarlar ve Makineler", note: "Yabanın devleri hiçbir sancağa bağlı değildir. Mancınık surlu, gemiler denizli haritalarda her orduda kurulur.", leader: "basilisk", recruits: { ogre: 1, spider: 1, lavagolem: 1, seaserpent: 1, elderdragon: 1, bonedragon: 1, caravan: 1, catapult: 1, transport: 1, warship: 1 }, power: null };
   function encyclopedia(faction = "human", chosen = null) {
     const armies = { ...E.FACTIONS, canavar: MONSTERS };
     const info = armies[faction];
@@ -1024,6 +1024,7 @@
     const tip = $("dugme-ad");
     for (const button of document.querySelectorAll("#dugmeler .alti")) {
       button.addEventListener("pointerenter", () => {
+        if (!button.disabled) window.Sound.play("hover", { gain: 0.6, echo: 0 });
         tip.dataset.kim = button.id;
         tip.innerHTML = deck[button.id] || "";
         tip.classList.add("acik");
@@ -1232,6 +1233,7 @@
     $("ipucu").hidden = true;
     const unit = unitId !== null ? E.unitById(state, unitId) : null;
     if (unit) {
+      if (!busy) window.Sound.gear(typeOf(unit));
       const own = unit.side === state.side && isHumanTurn();
       reached = E.reach(state, unit, own ? unit.moves : unit.mp, own ? viewer() : null);
       if (own && unit.attacksLeft > 0) {

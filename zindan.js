@@ -30,7 +30,7 @@
     sunak: { name: "Eski Sunak", icon: "kitap", note: "Taşa kazınmış büyüler hâlâ okunuyor." },
     dip: { name: "Dip", icon: "canavar", note: "" },
   };
-  const BOSS = { ejder: ["Kadim Ejderha", 115, "lav"], golem: ["Lav Golemi", 115, "lav"], sahmeran: ["Şahmeran Basilisk", 76, "magara"] };
+  const BOSS = { ejder: ["Kadim Ejderha", 115, "lav"], golem: ["Lav Golemi", 115, "lav"], sahmeran: ["Şahmeran Basilisk", 76, "magara"], kemik: ["Kemik Ejderha", 108, "kis"] };
   const GANGS = { orc: "Ork çetesi", undead: "Uyanmış ölüler", dwarf: "Yolunu yitirmiş cüceler", human: "Haydutlar", naga: "Yeraltı nagaları", drake: "Kovulmuş ejderler", frost: "Buz kaçakları", desert: "Mezar soyguncuları", elf: "Sürgün elfler", japan: "Efendisiz samuraylar" };
   /** Tuzak odaları: [başlık, anlatı, seçenekler]. Etki: can (herkesin canından yüzde), kahraman, altin, puan, buyu, savas. */
   const TRAPS = [
@@ -91,7 +91,7 @@
   function create({ faction, difficulty, crew, seed, armies = null }) {
     const def = E.FACTIONS[faction];
     return {
-      v: 1, seed, faction, difficulty, armies, name: def.leaderName, floors: dig(seed), depth: -1, at: null, gold: 30, kills: 0, boss: Object.keys(BOSS)[seed % 3],
+      v: 1, seed, faction, difficulty, armies, name: def.leaderName, floors: dig(seed), depth: -1, at: null, gold: 30, kills: 0, boss: Object.keys(BOSS)[seed % Object.keys(BOSS).length],
       hero: window.Hero.fresh(1), leader: { type: def.leader, xp: 0 }, band: crew.map((type) => ({ type })), fallen: [], room: null, battle: false, over: null,
       log: [`${def.name} zindanın kapısını araladı.`],
     };
@@ -124,6 +124,8 @@
       purse -= E.TYPES[type].cost * (E.TYPES[type].level > 1 ? 1.15 : 1);
       list.push(type);
     }
+    // Derinlerde çetenin önünde zincirli bir canavar yürür.
+    if (depth > 1 && list.length > 2 && roll() < (room.kind === "cetin" ? 0.6 : 0.3)) list.splice(0, 2, depth > 4 && roll() < 0.4 ? "ogrechief" : pick(["ogre", "spider"], roll));
     const chief = depth < 2 ? pick(pool, roll) : depth < 5 ? veteran(pick(pool, roll)) : veteran(veteran(pick(pool, roll)));
     return { faction, chief, list };
   }
@@ -142,7 +144,7 @@
       sides: [
         { faction: c.faction, controller: "human", gold: 0, recruits: [], income: 0, leader: c.leader.type, leaderName: c.name, ...window.Hero.outfit(c.hero), host: c.band.map((unit) => ({ ...unit })) },
         last
-          ? { faction: { ejder: "drake", golem: "dwarf", sahmeran: "naga" }[c.boss], controller: "ai", gold: 0, recruits: [], income: -40, name: bossName, leader: window.Field.BOSSES[c.boss].type, leaderName: bossName, color: { ejder: "#8c2a1c", golem: "#c9581c", sahmeran: "#6f8a2c" }[c.boss], rampage: true, passive: true, boss: c.boss, life: Math.round(bossLife * hard) }
+          ? { faction: { ejder: "drake", golem: "dwarf", sahmeran: "naga", kemik: "undead" }[c.boss], controller: "ai", gold: 0, recruits: [], income: -40, name: bossName, leader: window.Field.BOSSES[c.boss].type, leaderName: bossName, color: { ejder: "#8c2a1c", golem: "#c9581c", sahmeran: "#6f8a2c", kemik: "#5f8f86" }[c.boss], rampage: true, passive: true, boss: c.boss, life: Math.round(bossLife * hard) }
           : { faction: foe.faction, controller: "ai", gold: 0, recruits: [], income: -40, name: GANGS[foe.faction], leader: foe.chief, passive: true, host: foe.list },
       ],
     });

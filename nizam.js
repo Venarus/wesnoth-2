@@ -150,6 +150,11 @@
       if (unitAt(state, action.hex)?.side !== state.side) return "Köyde bir askerin durmalı.";
       return state.sides[state.side].gold >= plan.cost ? "" : "Altın yetmiyor.";
     }
+    // Bilgisayar bekleyenlerin hepsini tek hamlede savunmaya geçirir.
+    if (action.type === "brace" && action.ids !== undefined) {
+      if (!Array.isArray(action.ids) || !action.ids.length || new Set(action.ids).size !== action.ids.length) return "Geçersiz hamle.";
+      return action.ids.map((id) => problem(state, { type: "brace", id })).find(Boolean) || "";
+    }
     const unit = unitById(state, action.id);
     if (!unit || unit.side !== state.side) return "Bu birim senin değil.";
     if (action.type === "honor") return unit.due && unit.due.includes(action.pick) ? "" : "Böyle bir nişan yok.";
@@ -165,11 +170,13 @@
       (state.builds = state.builds || {})[action.hex] = action.what;
       return [{ type: "build", side: state.side, hex: action.hex, what: action.what, cost }];
     }
-    const unit = unitById(state, action.id);
     if (action.type === "brace") {
-      Object.assign(unit, { brace: true, moves: 0, attacksLeft: 0 });
-      return [{ type: "brace", id: unit.id }];
+      return (action.ids || [action.id]).map((id) => {
+        Object.assign(unitById(state, id), { brace: true, moves: 0, attacksLeft: 0 });
+        return { type: "brace", id };
+      });
     }
+    const unit = unitById(state, action.id);
     const missing = unit.maxHp - unit.hp;
     const before = unit.mp;
     unit.honors = [...(unit.honors || []), action.pick];
@@ -231,8 +238,8 @@
 
   /** Saldıramayan ama düşmanın eline yetişeceği birim kalkanını kaldırır. */
   function chooseBrace(view) {
-    const unit = view.mine.find((u) => u.attacksLeft > 0 && !u.brace && !u.asleep && !u.rampage && view.touch.get(u.hex)?.length);
-    return unit ? { type: "brace", id: unit.id } : null;
+    const ids = view.mine.filter((u) => u.attacksLeft > 0 && !u.brace && !u.asleep && !u.rampage && view.touch.get(u.hex)?.length).map((u) => u.id);
+    return ids.length ? { type: "brace", ids } : null;
   }
 
   window.Nizam = {
