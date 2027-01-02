@@ -3,7 +3,7 @@
   "use strict";
 
   const index = window.MODEL_INDEX;
-  let bytes = null;
+  let packed = null;
   let environment = null;
   const cache = new Map();
   const shared = {
@@ -24,7 +24,7 @@
 
   /** Sıkışık model paketini açar. */
   async function unpack() {
-    if (bytes) return;
+    if (packed) return;
     const chunks = window.MODEL_DATA.map((text) => {
       const binary = atob(text);
       const part = new Uint8Array(binary.length);
@@ -33,13 +33,14 @@
     });
     window.MODEL_DATA = null;
     const stream = new Blob(chunks).stream().pipeThrough(new DecompressionStream("gzip"));
-    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    packed = new Uint8Array(await new Response(stream).arrayBuffer());
   }
 
   function geometry(key, lod = 0) {
     const id = `${key}|${lod}`;
     if (cache.has(id)) return cache.get(id);
     const entry = index[key];
+    const bytes = entry.raw || packed;
     const [offset, verts, tris, span] = entry.lods[Math.min(lod, entry.lods.length - 1)];
     let at = offset;
     // Paket, nitelik nitelik ve bir önceki köşeyle farkı olarak yazılmıştır (kaynak/karakter_motoru.py, encode).
@@ -197,7 +198,10 @@
           totalEmissiveRadiance += vec3(0.1, 0.32, 0.75) * uCold * (0.25 + edge);
           if (uDissolve > 0.0) totalEmissiveRadiance += vec3(3.4, 1.1, 0.25) * smoothstep(uDissolve + 0.09, uDissolve, ash);`);
       // Çok dar parıltılar tek pikselde patlamasın: yansıyan ışık sınırlanır, ışıyan yerler serbesttir.
-      f = f.replace("#include <output_fragment>", `outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(2.2) + totalEmissiveRadiance * 2.0); ${hero ? "" : "outgoingLight = veiled(outgoingLight, vFlat);"}\n#include <output_fragment>`);
+      f = f.replace("#include <output_fragment>", `${hero ? `// Ak kumaş ve ten güneşte patlamaz: madensiz yüzeyin parlak ucu yumuşak sıkışır.
+        vec3 lit = max(outgoingLight - totalEmissiveRadiance, vec3(0.0)); float peak = max(lit.r, max(lit.g, lit.b));
+        if (peak > 0.62) lit *= mix((0.62 + (1.0 - exp(-(peak - 0.62) / 0.4)) * 0.3) / peak, 1.0, clamp(vFx.r * 1.6, 0.0, 1.0));
+        outgoingLight = lit + totalEmissiveRadiance;` : ""} outgoingLight = min(max(outgoingLight, vec3(0.0)), vec3(2.2) + totalEmissiveRadiance * 2.0); ${hero ? "" : "outgoingLight = veiled(outgoingLight, vFlat);"}\n#include <output_fragment>`);
       if (hero) {
         f = f.replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(vFx.g + (0.5 - relief) * 0.3 + (vFx.r > 0.4 ? (0.5 - stain) * 0.42 : 0.0), 0.08, 1.0); roughnessFactor = mix(roughnessFactor, 0.95, uStone);")
           .replace("#include <metalnessmap_fragment>", "float metalnessFactor = (vKind == 12 ? mix(vFx.r, 0.85, smoothstep(0.75, 0.95, relief)) : vFx.r) * (1.0 - uStone);")
@@ -222,7 +226,9 @@
     // Taraf rengi boyanmış kumaş gibi durur: biraz soluk, biraz koyu.
     if (team) {
       const grey = team.r * 0.3 + team.g * 0.5 + team.b * 0.2;
-      material.userData.own.uTeam.value.setRGB(...[team.r, team.g, team.b].map((x) => (x * 0.86 + grey * 0.14) * 0.92));
+      // Çok açık sancak renkleri (çölün kumu, buzun mavisi) kumaşta koyulaşır ki kıvrımlar görünsün.
+      const calm = grey > 0.38 ? (0.38 + (grey - 0.38) * 0.4) / grey : 1;
+      material.userData.own.uTeam.value.setRGB(...[team.r, team.g, team.b].map((x) => (x * 0.86 + grey * 0.14) * 0.92 * calm));
     }
     return material;
   };
@@ -293,5 +299,10 @@
     makeEnvironment, VEIL,
     index, shared, unpack, geometry, heroMaterial, sceneryMaterial, build, pose,
     setEnvironment(texture) { environment = texture; },
+    /** Geliştirme: bir modeli paketlemeden dener (kaynak/atolye.py çıktısı). */
+    patch(key, entry, raw) {
+      index[key] = { ...entry, raw: Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)) };
+      for (const id of [...cache.keys()]) if (id.startsWith(`${key}|`)) cache.delete(id);
+    },
   };
 })();

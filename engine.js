@@ -703,6 +703,7 @@
         unit.xpMax = Math.round(unit.xpMax * 0.8);
       }
     }
+    if (unit.honors) hp += window.Nizam.adorn(unit);
     unit.maxHp = hp;
   }
 
@@ -824,6 +825,7 @@
       })),
     };
     if (options.armies) state.armies = options.armies;
+    if (options.omens !== false && !THEMES[window.Engine.theme]?.dark) state.omensOn = true;
     if (options.mode) state.mode = options.mode;
     for (const h of HEXES) if (MAP[h] === "v") state.villages[h] = -1;
     if (options.relics !== false) {
@@ -927,7 +929,7 @@
     if (!TYPES[unit.type].stealth) return false;
     const terrain = TERRAIN[MAP[unit.hex]].as;
     const covered = (["forest", "fungus"].includes(terrain) && hasAbility(unit, "ambush")) || (terrain === "deep" && hasAbility(unit, "submerge"))
-      || (terrain === "village" && hasAbility(unit, "concealment")) || (todAt(state.turn).bonus < 0 && hasAbility(unit, "nightstalk"));
+      || (terrain === "village" && hasAbility(unit, "concealment")) || (window.Nizam.light(state) < 0 && hasAbility(unit, "nightstalk"));
     return covered && !near(unit.hex).some((h) => {
       const other = unitAt(state, h);
       return other && hostile(state, other.side, unit.side);
@@ -1119,8 +1121,12 @@
     if (state.chests[end]) {
       const found = state.chests[end];
       delete state.chests[end];
-      unit.moves = 0;
-      if (found.startsWith("buyu:")) {
+      if (found !== "yildiz") unit.moves = 0;
+      if (found === "yildiz") {
+        state.sides[unit.side].gold += 10;
+        unit.xp = Math.min(unit.xpMax - 1, unit.xp + 6);
+        events.push({ type: "chest", id: unit.id, hex: end, relic: found });
+      } else if (found.startsWith("buyu:")) {
         window.Field.learn(state.sides[unit.side], found.slice(5));
         events.push({ type: "chest", id: unit.id, hex: end, relic: found });
       } else if (found === "gold" || unit.relic) {
@@ -1146,7 +1152,7 @@
   }
 
   function todModifier(state, unit, hex = unit.hex) {
-    let bonus = todAt(state.turn).bonus;
+    let bonus = window.Nizam.light(state);
     const lit = [hex, ...near(hex)].some((h) => {
       const other = h === hex ? unit : unitAt(state, h);
       return other && hasAbility(other, "illuminates");
@@ -1154,7 +1160,7 @@
     if (lit) bonus = Math.min(25, bonus + 25);
     const align = TYPES[unit.type].align;
     const value = align === "lawful" ? bonus : align === "chaotic" ? -bonus : align === "liminal" && bonus === 0 ? 25 : 0;
-    return hasTrait(unit, "fearless") ? Math.max(0, value) : value;
+    return hasTrait(unit, "fearless") || unit.honors?.includes("gece") ? Math.max(0, value) : value;
   }
 
   function leadershipBonus(state, unit, hex) {
@@ -1178,15 +1184,19 @@
     const sky = WEATHER[state.weather][weapon.type] || 0;
     let resist = resistance(foe, weapon.type);
     if (attacking && resist > 0 && hasAbility(foe, "steadfast")) resist = Math.max(resist, Math.min(50, resist * 2));
-    const ward = (foe.ward ? 25 : 0) + (foe.relic ? RELICS[foe.relic].ward || 0 : 0);
+    const ward = (foe.ward ? 25 : 0) + (foe.relic ? RELICS[foe.relic].ward || 0 : 0) + (foe.brace ? 20 : 0) + (foe.honors?.includes("zirh") ? 10 : 0);
+    // Yıldız yağarken büyü güçlenir.
+    const stars = (weapon.type === "arcane" || weapon.specials.includes("magical")) && window.Nizam.omenAt(state) === "yildiz" ? 25 : 0;
     if (tod) notes.push(`saat ${sign(tod)}`);
     if (lead) notes.push(`önderlik ${sign(lead)}`);
     if (fury) notes.push(`sancak ${sign(fury)}`);
     if (sky) notes.push(`${WEATHER[state.weather].name.toLocaleLowerCase("tr")} ${sign(sky)}`);
+    if (stars) notes.push(`yıldız yağmuru ${sign(stars)}`);
     if (resist) notes.push(`${DAMAGE[weapon.type]} ${resist > 0 ? "direnci" : "zaafı"} ${sign(-resist)}`);
     if (ward) notes.push(`koruma ${sign(-ward)}`);
-    let multiplier = Math.max(0.1, 1 + (tod + lead + fury + sky) / 100) * (1 - resist / 100) * (1 - ward / 100);
-    if (weapon.specials.includes("charge") && attacking || (!attacking && foeWeapon && foeWeapon.specials.includes("charge"))) {
+    let multiplier = Math.max(0.1, 1 + (tod + lead + fury + sky + stars) / 100) * (1 - resist / 100) * (1 - ward / 100);
+    // Savunmaya geçmiş birime hücum işlemez; çarpan atlı yine de tam karşılık yer.
+    if (weapon.specials.includes("charge") && attacking && !foe.brace || (!attacking && foeWeapon && foeWeapon.specials.includes("charge"))) {
       multiplier *= 2;
       notes.push("hücum ×2");
     }
@@ -1409,7 +1419,7 @@
         events.push({ type: "raise", ids: [raised.id] });
       }
       // Senaryoda oyuncunun önderi düşerse müttefikleri sürse de savaş kaybedilir.
-      events.push(...bereave(state, loser, winner.side));
+      events.push(...window.Nizam.slain(state, winner), ...bereave(state, loser, winner.side));
     } else {
       events.push(...window.Field.wounded(state, defender, attacker));
 
@@ -1545,7 +1555,7 @@
     // Bilgisayarın beceremediği orduya küçük destek; oyuncunun geliri değişmez.
     const help = FACTIONS[state.sides[side].faction].aiIncome || 0;
     const bonus = (state.sides[side].controller === "ai" && !state.sides[side].bot ? help + (state.difficulty === "zor" ? 4 : 0) : 0) + (state.sides[side].extra || 0) + (state.sides[side].perks?.income || 0);
-    return { villages, upkeep, income: 2 + bonus + villages * 2 - Math.max(0, upkeep - villages) };
+    return { villages, upkeep, income: 2 + bonus + window.Nizam.bounty(state, side) + villages * 2 - Math.max(0, upkeep - villages) };
   }
 
   function castleHexes(state, side) {
@@ -1582,7 +1592,7 @@
       return [{ type: "recruit", id: unit.id }];
     }
     const unit = { ...state.veterans.splice(veteran, 1)[0] };
-    Object.assign(unit, { id: state.nextId++, side: state.side, hex, leader: false, moves: 0, attacksLeft: 0, poisoned: false, slowed: false, fury: false, ward: false });
+    Object.assign(unit, { id: state.nextId++, side: state.side, hex, leader: false, moves: 0, attacksLeft: 0, poisoned: false, slowed: false, fury: false, ward: false, brace: false });
     refreshStats(unit);
     unit.hp = unit.maxHp;
     state.units.push(unit);
@@ -1611,7 +1621,7 @@
       event.weather = next !== state.weather ? next : undefined;
       state.weather = next;
     }
-    for (const unit of mine) unit.ward = unit.vow = false;
+    for (const unit of mine) unit.ward = unit.vow = unit.brace = false;
     // Yanında şifacı (+8) bulunan heykel çözülür.
     const freed = (state.statues || []).filter((s) => s.side === state.side && near(s.hex).some((h) => {
       const friend = unitAt(state, h);
@@ -1637,6 +1647,7 @@
       unit.resting = true;
     }
     const events = [event, ...arrivals, ...window.Field.turn(state, newDay)];
+    if (state.winner === null) events.push(...window.Nizam.turn(state, newDay));
     if (state.winner !== null) return events;
     if (state.goal.type === "survive" && newDay && state.turn - state.firstTurn >= state.goal.turns) {
       events.push(declare(state, 0, "survive"));
@@ -1666,7 +1677,13 @@
         holds = true;
       }
     }
-    const relic = (unit.relic ? RELICS[unit.relic].regen || 0 : 0) + (unit.gift?.regen || 0);
+    // Şifahane köyden çok iyileştirir, bitişiğine de yetişir.
+    const care = window.Nizam.ward(state, unit);
+    if (care) {
+      heal = Math.max(heal, care);
+      cure = true;
+    }
+    const relic = (unit.relic ? RELICS[unit.relic].regen || 0 : 0) + (unit.gift?.regen || 0) + (unit.honors?.includes("diri") ? 3 : 0) + (window.Nizam.omenAt(state) === "safak" ? 6 : 0);
     const before = unit.hp;
     let cured = false;
     if (unit.poisoned && cure) {
@@ -1706,6 +1723,7 @@
     if (side.out) return "Bu ordu savaştan düştü.";
     if (action.type === "power") return powerInfo(state).ready ? "" : "Güç şu an kullanılamaz.";
     if (window.Field.ACTIONS.includes(action.type)) return window.Field.problem(state, action);
+    if (window.Nizam.ACTIONS.includes(action.type)) return window.Nizam.problem(state, action);
     if (action.type === "recruit") {
       const veteran = action.veteran !== undefined;
       if (veteran && (state.side !== 0 || !Number.isInteger(action.veteran) || !state.veterans[action.veteran])) return "Böyle bir gazi yok.";
@@ -1762,6 +1780,7 @@
         return endTurn(state).concat(checkGoal(state));
       default:
         if (window.Field.ACTIONS.includes(action.type)) return window.Field.perform(state, action).concat(checkGoal(state));
+        if (window.Nizam.ACTIONS.includes(action.type)) return window.Nizam.perform(state, action);
         throw new Error(`Bilinmeyen eylem: ${action.type}`);
     }
   }

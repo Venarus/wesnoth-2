@@ -337,7 +337,7 @@
     [/kuyruk/, "tail"], [/iğne/, "sting"], [/kıskaç/, "pincer"], [/çarpma/, "ram"], [/diş|çene/, "bite"], [/kargı/, "pike"], [/kılıc|kılıç/, "sword"],
   ];
   const SHOTS = {
-    arrow: "bow", firearrow: "bow", spear: "javelin", knife: "flick", boulder: "boulder", net: "net", gun: "gun", breath: "breath", fireball: "push", holy: "raise", frost: "sweep", shadow: "curse", vine: "plant", gaze: "gaze", shuriken: "flick", foxfire: "gaze", web: "sweep",
+    arrow: "bow", firearrow: "bow", spear: "javelin", knife: "flick", boulder: "boulder", net: "net", gun: "gun", breath: "breath", fireball: "push", holy: "raise", frost: "sweep", shadow: "curse", vine: "plant", gaze: "gaze", shuriken: "flick", foxfire: "gaze", web: "sweep", water: "sweep", star: "raise",
   };
   const FALLBACK = { slash: "sword", thrust: "spear", stab: "dagger", slam: "fist", claw: "claw", bite: "bite" };
 

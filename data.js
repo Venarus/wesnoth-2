@@ -174,6 +174,8 @@
     kami: { name: "Tilki Ruhu", pool: ["quick", "resilient", "intelligent"], count: 1, note: "Yaşlandıkça kuyruğu çoğalır; izini süren yolunu yitirir." },
     yokai: { name: "Yokai", pool: ["quick", "resilient", "intelligent"], count: 1, note: "Güzel yüzü ağın ucundaki yemdir." },
     yeti: { name: "Yeti", pool: ["strong", "quick", "resilient"], fixed: ["fearless"], count: 1, note: "Dağların beyaz devi. Dağda ve buzda düz yoldaymış gibi yürür." },
+    ogre: { name: "Ogre", pool: ["strong", "quick", "resilient"], fixed: ["fearless"], count: 1, note: "Karnı tok olduğu sürece kimin için dövüştüğünü sormaz." },
+    spirit: { name: "Öz Ruhu", pool: [], fixed: ["undead"], count: 0, note: "Eti kanı yok: silah içinden geçer, zehir işlemez. Kendi zıddından korkar." },
     wolf: { name: "Kurt", pool: ["strong", "quick", "resilient"], count: 1, note: "Sürünün en hızlısı; yalnız kalanı bulur." },
     engine: { name: "Savaş Makinesi", pool: [], count: 0, note: "Ağır ve pahalı; yanına düşman sokulursa kendini koruyamaz." },
     saurian: { name: "Kertenkele", pool: ["strong", "quick", "resilient", "intelligent"], count: 2, note: "Çevik ve kaygan; bataklıkta ve ormanda %60 savunma." },
@@ -428,6 +430,50 @@
     silkqueen: unit("İpek Kraliçesi", "jorogumo", "yokai", 3, 56, 58, 5, 150, "lawful", "spiderfoot", [melee("zehirli bacak", "pierce", 10, 3, ["poison"], "bite"), ranged("büyülü ağ", "arcane", 10, 3, ["slow", "magical"], "web"), ranged("ipek fırtınası", "arcane", 15, 2, ["magical"], "web")]),
   });
 
+  // Her orduya yeni kollar: eskrimciler, goblinler, kemik süvariler, cüce kâşifler, denizkızları, otacılar, mamutlar, oniler.
+  const BONES = { blade: 30, pierce: 40, impact: -20, fire: -20, cold: 50, arcane: -80 };
+  Object.assign(TYPES, {
+    fencer: unit("Eskrimci", "fencer", "human", 1, 16, 28, 6, 42, "lawful", "elusive", [melee("meç", "blade", 4, 4, [], "stab")], ["duelist"], { abilities: ["skirmisher"] }),
+    duelist: unit("Düellocu", "fencer", "human", 2, 32, 44, 7, 90, "lawful", "elusive", [melee("meç", "blade", 5, 5, [], "stab"), ranged("çakmaklı tabanca", "pierce", 12, 1, [], "gun")], ["virtuoso"], { abilities: ["skirmisher"] }),
+    virtuoso: unit("Kılıç Virtüözü", "fencer", "human", 3, 54, 60, 7, 150, "lawful", "elusive", [melee("meç", "blade", 8, 5, ["firststrike"], "stab"), ranged("çift tabanca", "pierce", 12, 2, [], "gun")], [], { abilities: ["skirmisher"] }),
+    paladin: unit("Paladin", "horseman", "human", 3, 60, 66, 8, 150, "lawful", "mounted", [melee("kutsal kılıç", "arcane", 8, 5), melee("süvari kargısı", "pierce", 14, 2, ["charge"], "thrust")], [], { abilities: ["heals4"], resist: { blade: 30, impact: 30, arcane: 50 } }),
+
+    goblin: unit("Goblin Mızrakçı", "goblin", "orc", 0, 9, 19, 5, 20, "chaotic", "orcishfoot", [melee("sivri kazık", "pierce", 6, 2, ["firststrike"], "thrust")], ["impaler", "rouser"]),
+    impaler: unit("Goblin Kazıkçı", "goblin", "orc", 1, 14, 29, 5, 50, "chaotic", "orcishfoot", [melee("uzun kazık", "pierce", 7, 3, ["firststrike"], "thrust"), ranged("kazık fırlatma", "pierce", 6, 1, [], "spear")]),
+    rouser: unit("Goblin Kışkırtıcı", "goblin", "orc", 1, 16, 32, 5, 50, "chaotic", "orcishfoot", [melee("sancak mızrağı", "pierce", 6, 3, ["firststrike"], "thrust")], [], { abilities: ["leadership"] }),
+
+    skelrider: unit("İskelet Süvari", "skelrider", "undead", 1, 20, 33, 8, 40, "chaotic", "mounted", [melee("kırık balta", "blade", 6, 3), melee("toynak", "impact", 5, 2, [], "slam")], ["boneknight"], { resist: BONES }),
+    boneknight: unit("Kemik Şövalye", "skelrider", "undead", 2, 35, 48, 8, 90, "chaotic", "mounted", [melee("kemik kargı", "pierce", 11, 2, ["charge"], "thrust"), melee("pala", "blade", 7, 4)], ["deathknight"], { resist: BONES }),
+    deathknight: unit("Ölüm Şövalyesi", "skelrider", "undead", 3, 56, 68, 8, 150, "chaotic", "mounted", [melee("lanetli kılıç", "blade", 11, 4), melee("kara kargı", "cold", 13, 2, ["charge"], "thrust"), ranged("mezar nefesi", "cold", 9, 2, ["magical"], "frost")], [], { abilities: ["leadership"], resist: BONES }),
+    dreadbat: unit("Dehşet Yarasası", "bat", "bat", 3, 41, 42, 9, 150, "chaotic", "fly", [melee("kan dişi", "blade", 7, 6, ["drain", "swarm"], "claw")], [], { abilities: ["nightstalk"] }),
+
+    dwarfscout: unit("Cüce Kâşif", "dwarfscout", "dwarf", 1, 16, 31, 6, 38, "neutral", "dwarvish", [melee("el baltası", "blade", 5, 3), ranged("fırlatma baltası", "blade", 5, 2, [], "knife")], ["pathfinder"]),
+    pathfinder: unit("Cüce Yol Açan", "dwarfscout", "dwarf", 2, 30, 46, 6, 85, "neutral", "dwarvish", [melee("el baltası", "blade", 8, 3), ranged("fırlatma baltası", "blade", 7, 2, [], "knife")], ["explorer"], { abilities: ["skirmisher"] }),
+    explorer: unit("Derinyol Gezgini", "dwarfscout", "dwarf", 3, 49, 62, 7, 150, "neutral", "dwarvish", [melee("çift balta", "blade", 10, 4), ranged("fırlatma baltası", "blade", 10, 2, ["marksman"], "knife")], [], { abilities: ["skirmisher"] }),
+
+    mermaid: unit("Denizkızı", "mermaid", "mer", 1, 18, 28, 6, 42, "lawful", "swimmer", [melee("mercan asa", "impact", 4, 2), ranged("su küresi", "cold", 6, 3, ["magical"], "water")], ["enchantress"]),
+    enchantress: unit("Dalga Büyücüsü", "mermaid", "mer", 2, 34, 39, 6, 95, "lawful", "swimmer", [melee("mercan asa", "impact", 6, 2), ranged("köpüren dalga", "cold", 7, 4, ["magical"], "water")], ["siren"]),
+    siren: unit("Siren", "mermaid", "mer", 3, 54, 52, 6, 150, "lawful", "swimmer", [melee("inci asa", "impact", 8, 2), ranged("köpüren dalga", "cold", 9, 4, ["magical"], "water"), ranged("siren şarkısı", "arcane", 7, 3, ["slow", "magical"], "star")], [], { abilities: ["submerge"] }),
+
+    herbalist: unit("Çöl Otacısı", "herbalist", "nomad", 1, 17, 27, 5, 36, "lawful", "dunefoot", [melee("sopa", "impact", 5, 2), ranged("yakıcı iksir", "fire", 5, 2, ["slow"], "fireball")], ["physician"], { abilities: ["heals4"] }),
+    physician: unit("Kumların Hekimi", "herbalist", "nomad", 2, 33, 41, 5, 100, "lawful", "dunefoot", [melee("sopa", "impact", 7, 2), ranged("yakıcı iksir", "fire", 8, 3, ["slow"], "fireball")], [], { abilities: ["heals8"] }),
+
+    mammoth: unit("Mamut", "mammoth", "beast", 1, 27, 60, 4, 54, "liminal", "bear", [melee("savurma dişi", "pierce", 9, 2, [], "bite"), melee("ezme", "impact", 7, 2, [], "slam")], ["warmammoth"], { resist: { blade: 15, pierce: -10, impact: 20 } }),
+    warmammoth: unit("Savaş Mamutu", "mammoth", "beast", 2, 44, 88, 4, 130, "liminal", "bear", [melee("çelik diş", "pierce", 13, 2, [], "bite"), melee("ezme", "impact", 10, 3, [], "slam"), ranged("sepetteki avcı", "pierce", 7, 2)], [], { abilities: ["siege"], resist: { blade: 25, pierce: 0, impact: 25 } }),
+
+    oni: unit("Oni", "oni", "yokai", 1, 19, 45, 5, 42, "lawful", "largefoot", [melee("kanabo", "impact", 9, 2, [], "slam")], ["akaoni"]),
+    akaoni: unit("Kızıl Oni", "oni", "yokai", 2, 35, 62, 5, 88, "lawful", "largefoot", [melee("demir kanabo", "impact", 15, 2, [], "slam"), ranged("kor nefesi", "fire", 5, 3, [], "breath")], ["oniboss"], { resist: { fire: 25 } }),
+    oniboss: unit("Oni Hükümdarı", "oni", "yokai", 3, 56, 80, 5, 150, "lawful", "largefoot", [melee("altın kanabo", "impact", 20, 2, [], "slam"), melee("nodaçi", "blade", 12, 3), ranged("kor nefesi", "fire", 8, 3, [], "breath")], [], { resist: { fire: 35 } }),
+
+    // sancaksız canavarlar: kiralık devler, zindan ve av bekçileri
+    ogre: unit("Ogre", "ogre", "ogre", 2, 30, 60, 4, 70, "chaotic", "largefoot", [melee("kütük", "impact", 13, 2, [], "slam"), ranged("kaya", "impact", 11, 1, [], "boulder")], ["ogrechief"]),
+    ogrechief: unit("Ogre Şefi", "ogre", "ogre", 3, 50, 84, 4, 150, "chaotic", "largefoot", [melee("zincirli gürz", "impact", 19, 2, [], "slam"), ranged("kaya", "impact", 17, 1, [], "boulder")], [], { abilities: ["leadership"] }),
+    spider: unit("Dev Örümcek", "spider", "beast", 2, 34, 54, 5, 100, "chaotic", "spiderfoot", [melee("zehirli diş", "pierce", 11, 2, ["poison"], "bite"), ranged("ağ", "blade", 6, 3, ["slow"], "web")]),
+    firespirit: unit("Ateş Ruhu", "firespirit", "spirit", 1, 20, 24, 6, 44, "lawful", "spirit", [melee("alev kolu", "fire", 6, 3, [], "claw"), ranged("kıvılcım yağmuru", "fire", 5, 3, ["magical"], "fireball")], [], { abilities: ["illuminates"], resist: { fire: 100, cold: -50, blade: 40, pierce: 40, impact: 20, arcane: -10 } }),
+    seaserpent: unit("Deniz Yılanı", "seaserpent", "monster", 4, 90, 124, 7, 280, "neutral", "naga", [melee("çene", "blade", 17, 2, [], "bite"), melee("sarılma", "impact", 9, 4, ["slow"], "slam"), ranged("tuzlu püskürtme", "cold", 9, 3, ["magical"], "water")], [], { abilities: ["submerge"], resist: { cold: 40, fire: 10, pierce: -10, blade: 10 } }),
+    bonedragon: unit("Kemik Ejderha", "bonedragon", "monster", 5, 130, 170, 6, 400, "chaotic", "colossus", [melee("kemik çene", "blade", 21, 2, ["drain"], "bite"), melee("kuyruk", "impact", 13, 3, [], "slam"), ranged("ölü nefesi", "cold", 12, 4, ["magical"], "frost")], [], { resist: { blade: 40, pierce: 60, impact: -20, fire: -10, cold: 70, arcane: -50 } }),
+  });
+
   const BRANCHES = {
     bowman: ["longbowman", "huntsman"], dragoon: ["cavalier"], troll: ["bigtroll", "trollhurler"], wolfrider: ["wolfknight", "pillager"], wolfknight: ["direrider"], slayer: ["nightblade"],
     rogue: ["shadowblade"], elffighter: ["elfhero", "elfcaptain"], elfshaman: ["elfdruid", "elfsorceress"], elfrider: ["elfoutrider"], skeleton: ["revenant", "deathblade"],
@@ -436,13 +482,14 @@
   };
   for (const [from, to] of Object.entries(BRANCHES)) TYPES[from].adv = to;
   const ADVANCES = {
-    swordsman: "master_at_arms", pikeman: "halberdier", longbowman: "masterbowman", whitemage: "lightmage", shocktrooper: "ironmauler", knight: "grandknight",
+    swordsman: "master_at_arms", pikeman: "halberdier", longbowman: "masterbowman", whitemage: "lightmage", shocktrooper: "ironmauler", bloodbat: "dreadbat",
     warrior: "orcwarlord", bigtroll: "trollwarrior", crossbowman: "orcslurbow", elfhero: "elfchampion", elfmarksman: "elfsharpshooter", elfdruid: "elfshyde", elderwose: "ancientwose",
     revenant: "draug", boneshooter: "banebow", wraith: "spectre", darksorcerer: "lich", steelclad: "runemaster", thunderguard: "dragonguard", stalwart: "sentinel",
     firedrake: "inferno", drakewarrior: "drakeblade", drakethrasher: "drakeenforcer", deathblade: "draug",
   };
   for (const [from, to] of Object.entries(ADVANCES)) TYPES[from].adv = [to];
   TYPES.redmage.adv = ["archmage", "silvermage"];
+  TYPES.knight.adv = ["grandknight", "paladin"];
   // Her birimin kendi modeli var; family, aynı soydan gelenlerin ortak duruş ve ışımasını seçer.
   for (const [key, type] of Object.entries(TYPES)) {
     type.family = type.model;
@@ -458,14 +505,14 @@
       name: "Krallık Sancağı", people: "İnsanlar", leader: "lieutenant", aiIncome: 7, color: "#2f6fe0", leaderName: "Aldric", castle: "stone", village: "village_human",
       note: "Her göreve uygun bir askeri olan dengeli ordu. Gündüz saldır, gece surlara çekil.",
       power: { id: "banner", name: "Sancak Çağrısı", cooldown: 4, note: "3 hex içindeki dostların bu tur %25 fazla vurur." },
-      recruits: { spearman: 4, bowman: 2, mage: 2.2, heavy: 1.2, cavalry: 1.5, horseman: 0.8, merman: 0.5 },
+      recruits: { spearman: 4, bowman: 2, mage: 2.2, heavy: 1.2, cavalry: 1.5, horseman: 0.8, fencer: 1.3, merman: 0.5 },
       names: ["Edren", "Corwin", "Halric", "Bram", "Osric", "Tomlin", "Garet", "Wystan", "Rowan", "Leof", "Merek", "Doran", "Alwin", "Sefton", "Hugo", "Perrin", "Cadoc", "Ivor"],
     },
     orc: {
       name: "Kızıl Pala Sürüsü", people: "Orklar", leader: "ruler", aiIncome: 1, color: "#d0312d", leaderName: "Gorzhak", castle: "wood", village: "village_orc",
       note: "Ucuz, kalabalık ve öfkeli. Gündüzü atlat, geceyi bekle, sonra ez.",
       power: { id: "warcry", name: "Savaş Narası", cooldown: 4, note: "3 hex içindeki dostlar bu tur 2 hareket kazanır." },
-      recruits: { grunt: 4.5, troll: 2.2, wolfrider: 1.2, orcarcher: 1.8, assassin: 1.6 },
+      recruits: { grunt: 4.5, troll: 2.2, wolfrider: 1.2, orcarcher: 1.8, assassin: 1.6, goblin: 1.4 },
       names: ["Urgash", "Mogru", "Drazk", "Krull", "Snagga", "Vrok", "Hurgh", "Bolgar", "Zugt", "Rakk", "Gharm", "Skarn", "Thokk", "Narzug", "Grimsh", "Pruk", "Ozgar"],
     },
     elf: {
@@ -479,21 +526,21 @@
       name: "Kara Taç Lejyonu", people: "Ölümsüzler", leader: "necromancer", aiIncome: 5, color: "#8a5cd0", leaderName: "Malakar", castle: "stone", tint: "#8d84a0", village: "village_undead",
       note: "Yorulmaz, korkmaz, zehirlenmez. Öldürdüğün düşman senin safında kalkar.",
       power: { id: "raise", name: "Mezar Çağrısı", cooldown: 5, note: "Önderin çevresinde 2 yürüyen ceset kalkar." },
-      recruits: { skeleton: 3.2, skelarcher: 2, ghoul: 1.6, adept: 2.2, ghost: 1, bat: 1, corpse: 1.6 },
+      recruits: { skeleton: 3.2, skelarcher: 2, ghoul: 1.6, adept: 2.2, ghost: 1, bat: 1, corpse: 1.6, skelrider: 1.2 },
       names: ["Mortis", "Vexar", "Nulgath", "Sorn", "Draugen", "Karth", "Zareth", "Morvain", "Ulric", "Shade", "Grimwald", "Ossian", "Thanis", "Vorr"],
     },
     dwarf: {
       name: "Demirdağ Birliği", people: "Cüceler", leader: "dwarflord", aiIncome: 5, color: "#e08a22", leaderName: "Thrain", castle: "stone", tint: "#c9b48c", village: "village_dwarf",
       note: "Yavaş ama yıkılmaz. Tepeyi tut, düşman sana gelsin, tüfekler konuşsun.",
       power: { id: "stoneskin", name: "Taş Deri", cooldown: 4, note: "3 hex içindeki dostlar bir sonraki turuna kadar %25 az hasar alır." },
-      recruits: { dwarffighter: 3.6, thunderer: 2.2, guardsman: 1.2, ulfserker: 1.2, gryphon: 1, thief: 1.6 },
+      recruits: { dwarffighter: 3.6, thunderer: 2.2, guardsman: 1.2, ulfserker: 1.2, gryphon: 1, dwarfscout: 1.1, thief: 1.4 },
       names: ["Borin", "Durgan", "Hrothi", "Kazrik", "Thovar", "Grundi", "Balrin", "Orsik", "Dvalin", "Rurik", "Torgun", "Brokk", "Gimrin", "Skalf"],
     },
     drake: {
       name: "Ateşkanat Uçuşu", people: "Ejderler", leader: "drakeflare", aiIncome: -1, color: "#14b3bf", leaderName: "Karrag", castle: "wood", tint: "#d49a78", village: "village_drake",
       note: "Dağ, su demez uçar ve yakar. Zor vurulmaz, o yüzden önce vur.",
       power: { id: "inferno", name: "Alev Yağmuru", cooldown: 5, note: "3 hex içindeki tüm düşmanlara 8 ateş hasarı verir (öldürmez)." },
-      recruits: { drakeburner: 2.6, drakefighter: 2.6, drakeclasher: 2, drakeglider: 1.2, saurian: 2, augur: 1.6 },
+      recruits: { drakeburner: 2.6, drakefighter: 2.6, drakeclasher: 2, drakeglider: 1.2, saurian: 2, augur: 1.6, firespirit: 1.1 },
       names: ["Vraskar", "Ignar", "Sszarik", "Pyrrak", "Rhaxas", "Thyrax", "Kerrak", "Azzur", "Drovak", "Ember", "Skorr", "Xiraz", "Morrakh", "Tzerin"],
     },
   };
@@ -503,28 +550,28 @@
       name: "Derinler Hanedanı", people: "Nagalar", leader: "nagaqueen", aiIncome: 3, color: "#c23b8f", leaderName: "Sshyrra", castle: "stone", tint: "#8fb5a4", village: "village_naga",
       note: "Suyun ve bataklığın sahipleri. Karada savaşma, düşmanı kıyıya çek.",
       power: { id: "tide", name: "Gelgit", cooldown: 4, note: "3 hex içindeki dostları 8 iyileştirir, zehri temizler." },
-      recruits: { nagawarrior: 3.4, nagahunter: 2.2, nagawitch: 1.8, merman: 0.9, crab: 1.8, saurian: 1.4 },
+      recruits: { nagawarrior: 3.4, nagahunter: 2.2, nagawitch: 1.6, mermaid: 1.3, merman: 0.6, crab: 1.8, saurian: 1.2 },
       names: ["Sszara", "Ithiss", "Vashk", "Nysseth", "Zalira", "Hessk", "Ophira", "Sythane", "Kass", "Lissara", "Thessik", "Morwyss", "Issken"],
     },
     desert: {
       name: "Kum Rüzgârı Boyları", people: "Çöl Halkı", leader: "desertlord", aiIncome: 1, color: "#e6dcc0", leaderName: "Tarhan", castle: "stone", tint: "#dcc79c", village: "village_desert",
       note: "Hızlı ve yakalanmaz. Vur, kumların arasında kaybol, yine vur.",
       power: { id: "mirage", name: "Serap", cooldown: 4, note: "3 hex içindeki dostlar bir sonraki turuna kadar %25 az hasar alır ve bu tur 1 hareket kazanır." },
-      recruits: { dunespear: 3.2, dunesword: 2.8, dunearcher: 2.2, firedancer: 1.6, camelrider: 1.6, scorpion: 1.4 },
+      recruits: { dunespear: 3.2, dunesword: 2.8, dunearcher: 2.2, firedancer: 1.6, herbalist: 1.1, camelrider: 1.6, scorpion: 1.4 },
       names: ["Kasım", "Yusra", "Tarık", "Zehra", "Selman", "Leyla", "Harun", "Nesim", "Rüstem", "Adem", "Melike", "Bahadır", "Sinan", "Emine"],
     },
     frost: {
       name: "Ayaz Klanları", people: "Buz Halkı", leader: "frostjarl", aiIncome: 0, color: "#8cc6ea", leaderName: "Hrimgar", castle: "wood", tint: "#c4d6e0", village: "village_dwarf",
       note: "Şafakta ve alacakaranlıkta vurur. Buzda yürür, dağda saklanır; ateşin yanına yaklaşma.",
       power: { id: "blizzard", name: "Kış Nefesi", cooldown: 5, note: "3 hex içindeki düşmanlara 5 soğuk hasarı verip yavaşlatır, yakındaki suyu dondurur." },
-      recruits: { klansman: 3.6, snowhunter: 2.2, icewitch: 1.5, bearrider: 1.4, youngyeti: 1.8, snowwolf: 1.1 },
+      recruits: { klansman: 3.6, snowhunter: 2.2, icewitch: 1.5, bearrider: 1.4, youngyeti: 1.8, snowwolf: 1.1, mammoth: 0.8 },
       names: ["Eirik", "Sigrun", "Halvard", "Ylva", "Torvald", "Astrid", "Bjarke", "Runa", "Ivar", "Solveig", "Skadi", "Gunnar", "Frode", "Inga"],
     },
     japan: {
       name: "Doğan Güneş Sancağı", people: "Japonlar", leader: "daimyo", aiIncome: 2, color: "#e75a7c", leaderName: "Hayato", castle: "stone", tint: "#e9e2d6", village: "village_japan",
       note: "Gündüz savaşır, az ama ağır vurur. Samuray yavaştır, onu öne al; kitsune haritayı açar, ninja geceyi bekler.",
       power: { id: "bushido", name: "Bushido Yemini", cooldown: 5, note: "3 hex içindeki dostlar bir sonraki turuna kadar ilk darbeyi vurur ve %15 fazla hasar verir." },
-      recruits: { samurai: 3, yumi: 2.6, yaririder: 1.6, ninja: 1.8, kitsune: 1, jorogumo: 1.7 },
+      recruits: { samurai: 3, yumi: 2.6, yaririder: 1.6, ninja: 1.8, kitsune: 1, jorogumo: 1.5, oni: 1.3 },
       names: ["Kenji", "Haru", "Takumi", "Daichi", "Akira", "Naoko", "Kaede", "Isamu", "Jiro", "Hideo", "Tomoe", "Shiro", "Ayame", "Ren", "Yuki", "Sora"],
     },
   });

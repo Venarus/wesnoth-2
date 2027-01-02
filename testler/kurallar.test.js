@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { load } = require("./yukle.js");
 
-const { Engine: E, Campaigns, Hero, Conquest, Daily, Dungeon } = load(["data.js", "engine.js", "saha.js", "ai.js", "campaign.js", "campaign2.js", "kahraman.js", "zindan.js", "fetih.js", "gunluk.js"]);
+const { Engine: E, Campaigns, Hero, Conquest, Daily, Dungeon } = load(["data.js", "engine.js", "saha.js", "nizam.js", "ai.js", "campaign.js", "campaign2.js", "kahraman.js", "zindan.js", "fetih.js", "gunluk.js"]);
 const game = (extra = {}) => E.newGame({
   map: { id: "taskopru" }, seed: 5, relics: false, weather: false,
   sides: [{ faction: "human", controller: "human" }, { faction: "elf", controller: "remote" }], ...extra,

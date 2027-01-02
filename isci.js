@@ -2,7 +2,7 @@
 // 1) bilgisayarın hamlesini düşünür (state), 2) günün savaşının bandını baştan oynatıp puanı doğrular (day, moves).
 "use strict";
 self.window = self;
-importScripts("data.js", "engine.js", "saha.js", "ai.js", "gunluk.js");
+importScripts("data.js", "engine.js", "saha.js", "nizam.js", "ai.js", "gunluk.js");
 self.addEventListener("message", ({ data }) => {
   let result = null;
   try {

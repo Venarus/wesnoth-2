@@ -723,9 +723,9 @@
 
   /** Seviye atlama: yükselen halkalar, dönen ışık kanatları ve birimin kendi parçaları. */
   function ascend(foot, tone, bit, bitTone) {
-    beam(foot, 0xfff0b8, 1.0, 0.5);
-    sigil(foot, tone, "star", 1.5, 1.2);
-    flash(foot.clone().setY(foot.y + 1), 0xffe9a0, 4, 0.9);
+    beam(foot, 0x9a7f45, 1.0, 0.42);
+    sigil(foot, tone, "star", 1.3, 1.2);
+    flash(foot.clone().setY(foot.y + 1), 0xffe9a0, 2.4, 0.8);
     for (let i = 0; i < 3; i++) setTimeout(() => ring(foot.clone().setY(foot.y + 0.1 + i * 0.4), 0xffe9a0, 1.4 - i * 0.2), i * 110);
     emit({ at: foot.clone().setY(foot.y + 0.9), count: 22, radius: 0.3, spread: 1.9, life: 1.3, size: [0.17, 0.08], tone: bitTone ?? 0xfff0c0, lift: -0.9, shape: bit || "star", shine: bit ? 0.35 : 1 });
   }

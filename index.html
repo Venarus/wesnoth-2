@@ -15,35 +15,40 @@
 <div id="ipucu" hidden></div>
 
 <header id="ust" hidden>
-  <button id="d-menu" title="Menü" data-ikon="menu"><span>Menü</span></button>
-  <div class="bilgi" id="u-ordu"></div>
-  <div class="bilgi" title="Altın ve tur başına gelir"><i data-ikon="altin"></i><b id="u-altin"></b><span id="u-gelir"></span></div>
-  <div class="bilgi" title="Köyler"><i data-ikon="koy"></i><b id="u-koy"></b></div>
-  <div class="bilgi" title="Birlik sayısı ve bakım gideri (köy sayın kadarı bedava)"><i data-ikon="birlik"></i><b id="u-birlik"></b><span id="u-bakim"></span></div>
-  <div class="bosluk"></div>
-  <div class="bilgi" id="u-hava"></div>
-  <button id="d-hiz" title="Canlandırma hızı">×1</button>
-  <button id="d-ses" title="Ses"></button>
-  <button id="d-ansiklopedi" title="Birim ansiklopedisi" data-ikon="kitap"></button>
-  <button id="d-yardim" title="Nasıl oynanır" data-ikon="soru"></button>
+  <div class="ust-sol">
+    <button id="d-menu" title="Menü" data-ikon="menu"></button>
+    <div class="bilgi" id="u-ordu"></div>
+    <div class="bilgi" title="Altın ve tur başına gelir"><i data-ikon="altin"></i><b id="u-altin"></b><span id="u-gelir"></span></div>
+    <div class="bilgi" title="Köyler"><i data-ikon="koy"></i><b id="u-koy"></b></div>
+    <div class="bilgi" title="Birlik sayısı ve bakım gideri (köy sayın kadarı bedava)"><i data-ikon="birlik"></i><b id="u-birlik"></b><span id="u-bakim"></span></div>
+  </div>
+  <div id="saat"></div>
+  <div class="ust-sag">
+    <div class="bilgi" id="u-hava"></div>
+    <button id="d-hiz" title="Canlandırma hızı">×1</button>
+    <button id="d-ses" title="Ses"></button>
+    <button id="d-ansiklopedi" title="Birim ansiklopedisi" data-ikon="kitap"></button>
+    <button id="d-yardim" title="Nasıl oynanır" data-ikon="soru"></button>
+  </div>
 </header>
 <div id="solust"><div id="u-hedef" hidden></div><div id="oyuncular" hidden></div></div>
 
 <aside id="yan" hidden>
-  <div class="cerceve"><canvas id="harita" width="264" height="196" title="Tıkla: oraya git"></canvas></div>
-  <div id="saat"></div>
-  <div id="arazi"></div>
-  <div id="birim"></div>
-  <div id="dugmeler">
-    <button id="d-guc" class="guc" title="P"></button>
-    <button id="d-buyu" class="buyu" hidden></button>
-    <button id="d-asker" title="R">Asker Topla</button>
-    <button id="d-sonraki" title="N">Sıradaki</button>
-    <button id="d-geri" title="U">Geri Al</button>
-    <button id="d-plan" title="B">Planla</button>
-    <button id="d-tehdit" title="T">Tehdit</button>
-    <button id="d-bitir" class="ana" title="Boşluk"></button>
-  </div>
+  <section id="kart"><div id="birim"></div><div id="arazi"></div></section>
+  <nav id="dugmeler">
+    <button id="d-guc" class="alti guc"></button>
+    <button id="d-buyu" class="alti buyu" hidden></button>
+    <button id="d-asker" class="alti"></button>
+    <button id="d-savun" class="alti"></button>
+    <button id="d-sonraki" class="alti"></button>
+    <button id="d-geri" class="alti"></button>
+    <button id="d-plan" class="alti"></button>
+    <button id="d-tehdit" class="alti"></button>
+  </nav>
+  <section id="kose">
+    <div class="cerceve"><canvas id="harita" width="264" height="196" title="Tıkla: oraya git"></canvas></div>
+    <button id="d-bitir"></button>
+  </section>
 </aside>
 
 <div id="plan" class="levha" hidden><b>Planlama</b><span id="plan-yazi"></span><button id="plan-geri">Son Hamleyi Sil</button><button id="plan-birak">Vazgeç</button><button id="plan-uygula" class="ana">Uygula</button></div>
@@ -89,6 +94,7 @@
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="saha.js"></script>
+<script src="nizam.js"></script>
 <script src="ai.js"></script>
 <script src="sesler.js"></script>
 <script src="sound.js"></script>
@@ -100,6 +106,7 @@
 <script src="izler.js"></script>
 <script src="motion.js"></script>
 <script src="ruh.js"></script>
+<script src="gok.js"></script>
 <script src="view.js"></script>
 <script src="campaign.js"></script>
 <script src="campaign2.js"></script>

@@ -519,6 +519,7 @@
   const BASE = new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2);
 
   function drawBadge(view, unit) {
+    view.braced = Boolean(unit.brace);
     view.lastUnit = { ...unit };
     const isTurn = state.side === unit.side;
     view.material.color.setRGB(...(unit.poisoned ? [0.72, 1.05, 0.6] : unit.fury ? [1.2, 1.02, 0.78] : [1, 1, 1]));
@@ -531,7 +532,7 @@
     const ready = isTurn && !spent && !unit.asleep;
     view.ring.material.uniforms.uReady.value = ready ? (unit.moves >= unit.mp ? 1 : 0.55) : 0;
     const near = unit.xpMax - unit.xp <= 8;
-    const signature = [unit.hp, unit.maxHp, unit.xp, unit.xpMax, isTurn, spent, unit.poisoned, unit.slowed, unit.relic, unit.leader, unit.level, unit.asleep, unit.brace, unit.valor].join();
+    const signature = [unit.hp, unit.maxHp, unit.xp, unit.xpMax, isTurn, spent, unit.poisoned, unit.slowed, unit.relic, unit.leader, unit.level, unit.asleep, unit.brace, unit.honors?.length, Boolean(unit.due)].join();
     if (signature === view.signature) return;
     view.signature = signature;
     paintTag(view.canvas.getContext("2d"), unit, state.sides[unit.side].color, isTurn && spent, near);
@@ -613,7 +614,7 @@
       g.fillStyle = "#fff";
       g.fillText(numeral, 34, 39);
     }
-    const marks = [unit.brace && ["kalkan", "#cfe2ff"], unit.valor && ["kupa", "#ffd977"], unit.relic && ["yildiz", "#f2d489"], unit.poisoned && ["damla", "#8be04a"], unit.slowed && ["kar", "#a8dcff"], unit.asleep && ["ay", "#c9b2ff"]].filter((mark) => mark && window.Icon.path(mark[0]));
+    const marks = [unit.brace && ["kalkan", "#cfe2ff"], unit.honors?.length && ["kupa", ["", "#e8c58a", "#dfe8f4", "#ffd44a"][Math.min(3, unit.honors.length)]], unit.due && ["yildiz", "#fff2a8"], unit.relic && ["yildiz", "#f2d489"], unit.poisoned && ["damla", "#8be04a"], unit.slowed && ["kar", "#a8dcff"], unit.asleep && ["ay", "#c9b2ff"]].filter((mark) => mark && window.Icon.path(mark[0]));
     marks.slice(0, 3).forEach(([name, c], k) => icon(name, x0 + long + 4 - k * 23, y0 - 9, 22, c));
     g.globalAlpha = 1;
   }
@@ -686,8 +687,15 @@
         chests.delete(h);
       }
     }
+    syncBuilds(viewer);
     for (const h of Object.keys(state.chests).map(Number)) {
       if (chests.has(h)) continue;
+      if (state.chests[h] === "yildiz") {
+        const star = starShard(h);
+        world.add(star);
+        chests.set(h, star);
+        continue;
+      }
       const group = new THREE.Group();
       const box = new THREE.Mesh(solid("chest"), World.materials.plain);
       box.castShadow = true;
@@ -731,6 +739,46 @@
     }
   }
   const chests = new Map();
+  /** Gökten düşen yıldız tozu: kendi ışığıyla dönen küçük billur. */
+  function starShard(h) {
+    const group = new THREE.Group();
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 0).scale(0.75, 1.5, 0.75), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 2.2, 3.4) }));
+    gem.position.y = 0.42;
+    const shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: 0x8ab8ff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.6 }));
+    shine.position.y = 0.42;
+    shine.scale.setScalar(1.5);
+    group.add(gem, shine);
+    group.userData.spin = gem;
+    group.position.copy(footOf(h));
+    return group;
+  }
+  // Köye kurulan değirmen, kule, şifahane
+  const builds = new Map();
+  const SPOT = { degirmen: [-0.62, -0.06, 0.8], kule: [-0.66, 0.02, 0.92], sifahane: [-0.6, 0.12, 0.85] };
+  function syncBuilds(viewer) {
+    for (const [h, built] of [...builds]) {
+      if (state.builds?.[h] === built.kind) continue;
+      world.remove(built.group);
+      builds.delete(h);
+    }
+    for (const [key, kind] of Object.entries(state.builds || {})) {
+      const h = Number(key);
+      if (!builds.has(h)) {
+        const [dx, dz, size] = SPOT[kind];
+        const group = new THREE.Group();
+        const mesh = new THREE.Mesh(solid(window.Nizam.BUILDS[kind].prop), World.materials.plain);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.rotation.y = 0.6;
+        mesh.scale.setScalar(size);
+        group.add(mesh);
+        group.position.set(hexX(h) + dx, Math.max(heightAt(hexX(h) + dx, hexZ(h) + dz), WATER) - 0.02, hexZ(h) + dz);
+        world.add(group);
+        builds.set(h, { kind, group });
+      }
+      builds.get(h).group.visible = viewer === null || E.isKnown(state, viewer, h);
+    }
+  }
   let goalMark = null;
   function markGoal() {
     if (goalMark) world.remove(goalMark);
@@ -775,7 +823,7 @@
     const t = time * 1.7 * soul.pace + view.phase;
     const turn = Math.atan2(Math.sin(view.wantFacing - view.facing), Math.cos(view.wantFacing - view.facing));
     view.facing += turn * Math.min(1, dt * 10);
-    let o = view.pose || gesture(view, dt, near) || soul.stand;
+    let o = view.pose || gesture(view, dt, near) || (view.braced ? BRACE : soul.stand);
     if (view.fade) {
       view.fade.left -= dt * TEMPO;
       if (view.fade.left <= 0) view.fade = null;
@@ -814,7 +862,7 @@
     view.figure.position.set(-Math.sin(view.facing) * push, (view.flying && !o.pitch ? 0.05 * Math.sin(time * 2.1 + view.phase) : 0) + (o.hop || 0), -Math.cos(view.facing) * push);
     if (p.mbody) {
       const gallop = time * (view.family === "caravan" ? 7 : 12.5);
-      const swing = (view.flying ? 0.25 : ["scorpion", "crab", "jorogumo"].includes(view.family) ? 0.3 : 0.62) * walk;
+      const swing = (view.flying ? 0.25 : ["scorpion", "crab", "jorogumo", "spider"].includes(view.family) ? 0.3 : 0.62) * walk;
       const rear = o.rear || 0;
       const fold = o.fold || 0;
       p.mbody.position.y = p.mbody.home.y + walk * 0.035 * Math.abs(Math.sin(gallop));
@@ -860,6 +908,8 @@
     aura(view, dt);
   }
   const NO_POSE = {};
+  // Savunmada: diz kırık, kalkan kol önde, silah hazır.
+  const BRACE = { crouch: 0.1, lean: 0.14, twist: -0.3, armL: -1.05, foreL: -0.55, outL: 0.1, armR: 0.25, foreR: -0.7, handR: 1.1, legL: -0.42, shinL: 0.5, legR: 0.32, shinR: 0.25, nod: -0.08, rear: 0 };
   function mixPose(a, b, k) {
     const out = {};
     for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) out[name] = (a[name] || 0) * (1 - k) + (b[name] || 0) * k;
@@ -1098,6 +1148,7 @@
   // [ışıma, çekirdek]
   const ORBS = {
     gaze: [0xb4d44a, 0xf6ffc8], fireball: [0xff7a22, 0xffc050], holy: [0xfff3c0, 0xffffff], frost: [0x66c8ff, 0xd8f4ff], shadow: [0x9a4dff, 0x3a1466], vine: [0x6fe04a, 0x3c7a24], foxfire: [0x3fa8ff, 0xe8fbff],
+    water: [0x3fb8e8, 0xe0fbff], star: [0xff8ad0, 0xffe8f8],
   };
 
   function makeProjectile(kind) {
@@ -1869,6 +1920,110 @@
     });
   }
 
+  // ---------------------------------------------------------------- yeni çağın olayları (nizam.js)
+
+  /** Kalkan kalkar: önünde kısa bir ışık duvarı. Oyunu bekletmez. */
+  function playBrace(event) {
+    const view = units.get(event.id);
+    if (!view || !view.root.visible) return;
+    view.braced = true;
+    settle(view);
+    if (View.instant) return;
+    window.Sound?.play("brace", { gain: 0.7 });
+    const foot = view.root.position.clone();
+    const facing = new THREE.Vector3(Math.sin(view.facing), 0, Math.cos(view.facing));
+    FX.ring(foot.clone().setY(foot.y + 0.08), 0xd8e6ff, 0.75, 0.4);
+    FX.streak({ at: foot.clone().setY(foot.y + 0.6).addScaledVector(facing, 0.35), count: 8, push: facing.clone().multiplyScalar(0.6), spread: 1.4, life: 0.3, tone: 0xe8f0ff, gain: 2 });
+    floatText(view, "savunmada", "heal");
+  }
+  async function playHonor(event, honor) {
+    const view = units.get(event.id);
+    if (!view || !view.root.visible) return;
+    const foot = view.root.position.clone();
+    if (!View.instant) {
+      window.Sound?.play("honor");
+      FX.ascend(foot, 0xffd27a, view.soul.bit, view.soul.bitTone);
+      FX.sigil(foot, 0xffd27a, "sun", 0.9);
+      view.flash = 1;
+      view.flashColor = [1, 0.85, 0.5];
+      rejoice(view);
+    }
+    floatText(view, `${event.title}: ${honor.name}`, "level");
+    await wait(260);
+  }
+  function playBlood(event) {
+    const view = units.get(event.id);
+    if (!view || !view.root.visible) return;
+    floatText(view, `+${event.amount}`, "heal", 200);
+    if (!View.instant) FX.emit({ at: chestOf(view), count: 18, spread: 0.7, life: 0.8, size: [0.1, 0.01], tone: 0xff3a30, gain: 1.8, lift: 1.4 });
+  }
+  /** Okçu kuleleri yaylım atar. */
+  async function playVolley(event) {
+    const seenShots = event.shots.filter((shot) => units.get(shot.id)?.root.visible);
+    if (!seenShots.length) return;
+    if (!seenShots.some((shot) => isOnScreen(shot.from))) focus(seenShots[0].from);
+    await Promise.all(seenShots.map(async (shot, i) => {
+      await wait(i * 90);
+      const view = units.get(shot.id);
+      const start = builds.get(shot.from)?.group.position.clone().add(new THREE.Vector3(0, 1.3, 0)) || footOf(shot.from);
+      const end = chestOf(view);
+      if (heard()) window.Sound?.play("release-bow", { gain: 0.7 });
+      const arrows = [0, 1, 2].map(() => makeProjectile("arrow"));
+      const last = start.clone();
+      await tween(340, (k) => arrows.forEach((arrow, n) => {
+        const own = clamp(k * 1.25 - n * 0.1, 0, 1);
+        arrow.position.lerpVectors(start, end, own);
+        arrow.position.y += Math.sin(Math.PI * own) * 0.7 + (n - 1) * 0.07;
+        arrow.lookAt(last.copy(arrow.position).lerp(end, 0.2).setY(arrow.position.y + (own < 0.5 ? 0.12 : -0.2)));
+        arrow.visible = own > 0 && own < 1;
+      }));
+      arrows.forEach((arrow) => scene.remove(arrow));
+      if (heard()) window.Sound?.play("arrowhit", { gain: 0.8 });
+      hurtView(view, shot.dealt);
+    }));
+  }
+  /** Yapı topraktan yükselir. */
+  async function playBuild(event) {
+    sync(state, ...lastSight);
+    const built = builds.get(event.hex);
+    if (!built?.group.visible) return;
+    if (!isOnScreen(event.hex)) focus(event.hex);
+    if (heard()) window.Sound?.play("build");
+    const at = built.group.position.clone();
+    dust(at, 26, 1.1);
+    await tween(560, (k) => {
+      const rise = 1 - Math.pow(1 - k, 3);
+      built.group.scale.set(1 + 0.12 * Math.sin(Math.PI * k), Math.max(0.05, rise * (1 + 0.1 * Math.sin(Math.PI * k))), 1 + 0.12 * Math.sin(Math.PI * k));
+    });
+    built.group.scale.setScalar(1);
+    FX.ring(at.clone().setY(at.y + 0.08), 0xffd890, 0.9);
+  }
+  /** Yıldızlar gökten iner, düştükleri yerde billur kalır. */
+  async function playStars(event) {
+    const hexes = event.hexes.filter((h) => lastSight[0] === null || E.isKnown(state, lastSight[0], h));
+    await Promise.all(hexes.map(async (h, i) => {
+      await wait(i * 180);
+      const foot = footOf(h);
+      if (!View.instant && isOnScreen(h)) {
+        const from = foot.clone().add(new THREE.Vector3(3.2, 7.5, -1.4));
+        const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: new THREE.Color(2.2, 3, 4.5), blending: THREE.AdditiveBlending, depthWrite: false }));
+        scene.add(core);
+        await tween(520, (k) => {
+          core.position.lerpVectors(from, foot, k * k);
+          core.scale.setScalar(0.5 + 0.5 * k);
+          FX.emit({ at: core.position, count: 2, spread: 0.25, life: 0.5, size: [0.16, 0.01], tone: 0x9fc4ff, gain: 2 });
+        });
+        scene.remove(core);
+        core.material.dispose();
+        window.Sound?.play("star", { gain: 0.8 });
+        FX.blast(foot.clone().setY(foot.y + 0.2), [0xffffff, 0x8ab8ff, 0x16204a], 0.5);
+        FX.ring(foot.clone().setY(foot.y + 0.08), 0x9fc4ff, 1.1);
+        View.shake = Math.max(View.shake, 0.3);
+      }
+    }));
+    sync(state, ...lastSight);
+  }
+
   async function playRaise(ids) {
     for (const unitId of ids) {
       const view = units.get(unitId);
@@ -2016,6 +2171,7 @@
   function updateLight(dt) {
     lightBlend = Math.min(1, lightBlend + dt / 1.6);
     lightNow = mixLight(lightFrom, lightTo, lightBlend);
+    window.Sky.tint(lightNow);
     sun.color.copy(lightNow.sun);
     sun.intensity = lightNow.power;
     hemisphere.color.copy(lightNow.sky);
@@ -2053,7 +2209,7 @@
   function focusLens(dt) {
     const { look } = Lens;
     const k = Math.min(1, dt * 1.6);
-    const goal = { ...GRADES[Math.max(0, prepared.indexOf(lightTo))], ...(View.sky?.grade || {}) };
+    const goal = { ...GRADES[Math.max(0, prepared.indexOf(lightTo))], ...(window.Sky.grade || {}) };
     for (const name of ["lift", "gain"]) for (let i = 0; i < 3; i++) look[name][i] += (goal[name][i] - look[name][i]) * k;
     for (const name of ["vivid", "bloom"]) look[name] += (goal[name] - look[name]) * k;
     look.pulse[3] = Math.max(0, look.pulse[3] - dt * 1.9);
@@ -2145,11 +2301,18 @@
     }
     water.material.uniforms.uEye.value.copy(camera.position);
     overlay.material.uniforms.uTime.value = time;
+    window.Sky.update(dt, time, cam);
     if (weather) {
       weather.material.uniforms.uTime.value = time;
       weather.material.uniforms.uCentre.value.set(cam.x, 0, cam.z);
     }
-    for (const group of chests.values()) group.children[1].material.opacity = 0.35 + 0.2 * Math.sin(time * 2.5);
+    for (const group of chests.values()) {
+      group.children[1].material.opacity = 0.35 + 0.2 * Math.sin(time * 2.5);
+      if (group.userData.spin) {
+        group.userData.spin.rotation.y = time * 1.6;
+        group.userData.spin.position.y = 0.42 + 0.05 * Math.sin(time * 2);
+      }
+    }
     // Gölgeler yalnızca bir şey değişirken her karede, boştayken arada bir çizilir.
     const anchor = `${sun.target.position.x}|${sun.target.position.z}|${sun.shadow.camera.right}`;
     if (detail.shadow && (tweens.size || lightBlend < 1 || anchor !== shadowAnchor || View.frames % 8 === 0)) {
@@ -2192,13 +2355,12 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, detail.ratio) * quality);
     renderer.setSize(width, height);
     camera.aspect = width / height;
-    // Kenar çubuğu sağda durduğu için sahnenin merkezi sola, dik telefonda altta durduğu için yukarı kayar.
-    const bar = document.getElementById("yan");
+    // Künye ve petek altta durur: sahnenin merkezi biraz yukarı kayar, dik telefonda daha çok.
     const upright = window.matchMedia("(max-width: 640px) and (orientation: portrait)").matches;
     // Ana menünün sayfası solda durur: arkadaki savaş onun sağında kalan yere ortalanır.
     if (View.stage) camera.setViewOffset(width, height, upright ? 0 : -Math.min(document.getElementById("menu-sayfa").offsetWidth, width * 0.6) / 2, 0, width, height);
     else if (upright) camera.setViewOffset(width, height, 0, height * 0.2, width, height);
-    else camera.setViewOffset(width, height, Math.min(bar?.offsetWidth || 290, width * 0.34) / 2, 0, width, height);
+    else camera.setViewOffset(width, height, 0, Math.min(44, height * 0.045), width, height);
     camera.updateProjectionMatrix();
   }
 
@@ -2280,7 +2442,7 @@
     const giant = type.race === "monster";
     const head = new THREE.Vector3().setFromMatrixPosition((parts.head || parts.mhead).matrixWorld);
     const top = head.y + (giant ? 0.5 : 0.24);
-    const wide = { bat: 1.5, gryphon: 1.6, caravan: 1.7, catapult: 1.7, transport: 1.55, warship: 1.55, snowwolf: 1.5, kitsune: 1.45, jorogumo: 1.75, crab: 2.2, scorpion: 1.7, elderdragon: 1.35, basilisk: 1.5 }[type.family] || (parts.wingL ? 1.3 : 1);
+    const wide = { bat: 1.5, gryphon: 1.6, caravan: 1.7, catapult: 1.7, transport: 1.55, warship: 1.55, snowwolf: 1.5, kitsune: 1.45, jorogumo: 1.75, crab: 2.2, scorpion: 1.7, spider: 2.1, mammoth: 1.5, bonedragon: 1.3, seaserpent: 1.2, elderdragon: 1.35, basilisk: 1.5 }[type.family] || (parts.wingL ? 1.3 : 1);
     const eye = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
     // Yaya birimler belden yukarı görünür; atlılar, kanatlılar ve canavarlar bütün olarak.
     const onFoot = parts.head && !parts.mhead && !parts.wingL && !giant && wide === 1;
@@ -2356,6 +2518,7 @@
     lightTo = prepared[0];
     lightFrom = lightTo;
     FX.init(scene);
+    window.Sky.init(scene);
     FX.update(0, 0, 600);
     FX.warm();
     window.addEventListener("resize", resize);
@@ -2401,6 +2564,7 @@
     scene.remove(world);
     flags.clear();
     chests.clear();
+    builds.clear();
     villageGlows.length = 0;
     glows.length = 0;
     waving.length = 0;
@@ -2434,6 +2598,7 @@
     markGoal();
     setWeather(state.weather);
     setTod(E.TOD.indexOf(E.todAt(state.turn)), true);
+    window.Sky.set(window.Nizam.omenAt(state), true);
     shadowAnchor = "";
     if (!View.frames && !started) {
       started = true;
@@ -2476,7 +2641,7 @@
     skip: false,
     set instant(value) { instantly = value; }, frames: 0, cam, REGION, onFrame: null, onLost: null, onRevive: null,
     init, buildWorld, sync, setTod, setOverlay, setHover, setPath, setPlan, focus, isOnScreen, screenOf, pick, portrait,
-    playMove, playAttack, playRecruit, playLevelUp, playWreck, playBombard, playCast, playRoar, playHurt, playFall, playPower, playRaise, playDeath, setWeather, celebrate, coolFires, ignite, markGoal, heal: (id) => units.get(id) && FX.heal(chestOf(units.get(id)).setY(units.get(id).root.position.y + 0.3)), floatText, beacon, wait, hexX, hexZ,
+    playMove, playAttack, playRecruit, playLevelUp, playWreck, playBombard, playCast, playRoar, playHurt, playFall, playPower, playRaise, playDeath, playBrace, playHonor, playBlood, playVolley, playBuild, playStars, setWeather, setOmen: (id) => window.Sky.set(id), celebrate, coolFires, ignite, markGoal, heal: (id) => units.get(id) && FX.heal(chestOf(units.get(id)).setY(units.get(id).root.position.y + 0.3)), floatText, beacon, wait, hexX, hexZ,
     groundCanvas: World.groundCanvas,
     info: () => ({ ...renderer.info.render, quality, level: Object.keys(LEVELS).find((name) => LEVELS[name] === detail) }),
     get graphics() { return graphics; }, set graphics(name) { setGraphics(name); },

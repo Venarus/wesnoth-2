@@ -29,7 +29,7 @@
   const options = { closeUp: "key", speed: 1, sound: true, effects: 0.7, ambience: 0.7, music: 0.6, graphics: "auto", language: (navigator.language || "tr").startsWith("tr") ? "tr" : "en", keys: {}, ...read(OPTIONS_KEY, {}) };
   // Değiştirilebilir kısayollar: işlem -> [görünen ad, varsayılan tuş]
   const KEYS = {
-    next: ["Sıradaki birim", "n"], recruit: ["Asker topla", "r"], power: ["Önder gücü", "p"], undo: ["Geri al", "u"], end: ["Turu bitir", " "], leader: ["Öndere git", "l"], threat: ["Tehdit görünümü", "t"],
+    next: ["Sıradaki birim", "n"], recruit: ["Asker topla", "r"], power: ["Önder gücü", "p"], undo: ["Geri al", "u"], brace: ["Savunmaya geç", "h"], end: ["Turu bitir", " "], leader: ["Öndere git", "l"], threat: ["Tehdit görünümü", "t"],
     plan: ["Planlama modu", "b"], stats: ["İstatistikler", "i"], grid: ["Izgara", "g"], chat: ["Sohbet", "enter"], turnLeft: ["Kamerayı sola döndür", "q"], turnRight: ["Kamerayı sağa döndür", "e"],
   };
   const keyOf = (action) => options.keys[action] || KEYS[action][1];
@@ -286,7 +286,7 @@
     draw();
   }
   function labelKeys() {
-    for (const [name, action] of [["d-guc", "power"], ["d-asker", "recruit"], ["d-tehdit", "threat"], ["d-geri", "undo"], ["d-sonraki", "next"], ["d-bitir", "end"], ["d-plan", "plan"]]) $(name).title = keyName(keyOf(action));
+    if (state) drawButtons();
   }
 
   function pauseWindow() {
@@ -825,7 +825,7 @@
     onEscape = closeWindow;
   }
 
-  // ---------------------------------------------------------------- yan panel
+  // ---------------------------------------------------------------- savaş ekranı
 
   function note(text) {
     const line = document.createElement("div");
@@ -843,10 +843,36 @@
     element.classList.add("acik");
   }
 
+  /** Gün çizelgesi: altı nöbet altıgen altıgen dizilir, şimdiki büyüktür; gök olayı geleceği saatin üstünde durur. */
+  const WATCH = [["#6a5a8f", "#f4ad78"], ["#5b9fd8", "#cfe6f2"], ["#4f97d6", "#ffe7a8"], ["#5d4580", "#ee8449"], ["#16214a", "#3b4f92"], ["#0d1536", "#25356f"]];
+  const hexPath = (x, y, r) => `M${[0, 1, 2, 3, 4, 5].map((i) => `${(x + r * Math.cos(i * Math.PI / 3)).toFixed(1)} ${(y + r * Math.sin(i * Math.PI / 3)).toFixed(1)}`).join("L")}Z`;
+  function dayDial() {
+    const now = E.TOD.indexOf(E.todAt(state.turn));
+    if (now < 0) return "";
+    const omens = [state.omen, state.nextOmen].filter((omen) => omen && omen.to >= state.turn);
+    const first = state.turn - now;
+    let marks = "";
+    const cells = E.TOD.map((tod, i) => {
+      const x = 26 + i * 49.6;
+      const on = i === now;
+      const r = on ? 23 : 14;
+      const [top, low] = WATCH[i];
+      const omen = omens.find((o) => first + i >= o.from && first + i <= o.to);
+      if (omen) marks += `<path d="M${x} ${25 - r - 9}l5 5-5 5-5-5z" fill="${window.Nizam.OMENS[omen.id].color}" stroke="#13161d" stroke-width="1.5"/>`;
+      const night = i > 3;
+      const disc = night ? `<circle cx="${x}" cy="25" r="${r * 0.42}" fill="#e6ecff"/><circle cx="${x + r * 0.2}" cy="${25 - r * 0.14}" r="${r * 0.36}" fill="${top}"/>`
+        : `<circle cx="${x}" cy="${i === 0 || i === 3 ? 25 + r * 0.22 : 25}" r="${r * 0.4}" fill="${i === 3 ? "#ffcf7d" : "#fff6cf"}"/>`;
+      return `<g opacity="${on ? 1 : i < now ? 0.42 : 0.86}"><title>${tod.name}</title><path d="${hexPath(x, 25, r)}" fill="url(#nobet${i})" stroke="${omen ? window.Nizam.OMENS[omen.id].color : on ? "#f0cd84" : "#8a6d3f"}" stroke-width="${on ? 2.4 : 1.3}"/>${disc}</g>`;
+    });
+    return `<svg class="cizelge" viewBox="0 0 300 50" aria-hidden="true"><defs>${WATCH.map(([top, low], i) => `<linearGradient id="nobet${i}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient>`).join("")}</defs><path d="M26 25H274" stroke="#8a6d3f" stroke-width="1.3"/>${cells.join("")}${marks}</svg>`;
+  }
+
   function drawTop() {
     const side = viewer();
     const eco = E.economy(state, side);
     const turn = sideOf(state.side);
+    document.documentElement.style.setProperty("--taraf", sideOf(side).color);
+    document.documentElement.style.setProperty("--taraf-yazi", Icon.inkOn(sideOf(side).color) === "#2a1a0e" ? "#1d150b" : "#ffffff");
     $("u-ordu").style.setProperty("--renk", turn.color);
     $("u-ordu").innerHTML = `${Icon.crest(state.sides[state.side].faction, turn.color)}<b>${turn.name}</b>`;
     $("u-ordu").title = `Sıra: ${turn.name}`;
@@ -862,44 +888,62 @@
     const scenario = scenarioNow();
     const span = state.goal.type === "survive" ? state.goal.turns : state.goal.limit;
     const leftTurns = span ? `${Math.max(0, span - (state.turn - state.firstTurn))} tur kaldı` : "";
-    $("d-tehdit").classList.toggle("secili", threatOn);
     const tally = () => [...new Set(state.sides.map((_, i) => E.teamOf(state, i)))].map((team) => `${sideOf(state.sides.findIndex((_, i) => E.teamOf(state, i) === team)).people} ${state.goal.points?.[team] || 0}`).join(", ");
     const goal = scenario?.goalText || state.aim || { hill: `Tepeyi tut: gün başında tepede duran puan alır, ${state.goal.need} puan kazandırır. ${state.goal.type === "hill" ? tally() : ""}`, flag: "Rakibin direğindeki bayrağı kap, kendi direğine getir.", last: `Son kalan kazanır. Fırtına ${state.goal.radius} hex'e indi, dışında kalma.` }[state.goal.type] || "";
     $("u-hedef").hidden = !goal;
     $("u-hedef").innerHTML = goal ? `${Icon.svg("bayrak")}<span>${goal}${leftTurns ? `<small>${leftTurns}</small>` : ""}</span>` : "";
     const now = E.todAt(state.turn);
-    const effect = now.bonus === 0 ? '<i>alacakaranlıkçı <span class="arti">+%25</span></i>'
-      : ["düzenli", "kaotik"].map((name, i) => `<i>${name} <span class="${(now.bonus > 0) === (i === 0) ? "arti" : "eksi"}">${(now.bonus > 0) === (i === 0) ? "+" : "−"}%25</span></i>`).join("");
-    $("saat").innerHTML = `${window.Menu.sky(E.TOD.indexOf(now))}<div><b>${turnNumber()}. tur, ${now.name}</b><span class="etki">${effect}</span></div>`;
+    const light = window.Nizam.light(state);
+    const effect = light === 0 ? '<i class="arti">alacakaranlıkçı +%25</i>'
+      : `<i class="${light > 0 ? "arti" : "eksi"}">düzenli ${light > 0 ? "+" : "−"}%${Math.abs(light)}</i>, <i class="${light > 0 ? "eksi" : "arti"}">kaotik ${light > 0 ? "−" : "+"}%${Math.abs(light)}</i>`;
+    const omen = state.omen && state.omen.to >= state.turn ? state.omen : state.nextOmen;
+    const sign = omen ? window.Nizam.OMENS[omen.id] : null;
+    const away = omen ? omen.from - state.turn : 0;
+    $("saat").innerHTML = `${dayDial()}<div class="gun"><b>${turnNumber()}. tur, ${now.name}</b><span>${effect}</span></div>${sign ? `<div class="alamet" style="--r:${sign.color}" title="${sign.note}">${Icon.svg(sign.icon)}${sign.name}<small>${away > 0 ? `${away} tur sonra` : "şimdi"}</small></div>` : ""}`;
   }
 
   function resistText(unit) {
     return E.DAMAGE_TYPES.map((d) => {
       const value = E.resistance(unit, d);
       return value ? `${E.DAMAGE[d]} <span class="${value > 0 ? "arti" : "eksi"}">${signed(value)}%</span>` : "";
-    }).filter(Boolean).join(" · ");
+    }).filter(Boolean).join(", ");
+  }
+
+  /** İmlecin altındaki arazi: künyenin altında tek satır. */
+  function drawGround() {
+    const box = $("arazi");
+    box.classList.toggle("bosluk", hover === null);
+    if (hover === null) return;
+    const terrain = E.MAP[hover];
+    const statue = visibleUnitAt(hover) ? null : E.statueAt(state, hover);
+    if (!watching() && !E.isKnown(state, viewer(), hover)) {
+      box.textContent = "Keşfedilmemiş";
+      return;
+    }
+    if (statue) {
+      box.textContent = `Heykel: ${statue.name} (${typeOf(statue).name}). Yanına şifacı (+8) gelirse çözülür.`;
+      return;
+    }
+    const strength = window.Field.strengthOf(state, hover);
+    const owner = state.villages[hover];
+    const built = window.Nizam.buildAt(state, hover);
+    const chest = state.chests[hover];
+    const marks = [
+      chest ? (chest === "yildiz" ? "yıldız tozu" : "yadigâr sandığı") : "", owner === undefined ? "" : owner < 0 ? "sahipsiz" : sideOf(owner).name, built ? window.Nizam.BUILDS[built].name : "",
+      state.fires?.[hover] ? '<span class="eksi">yanıyor</span>' : "", state.mists?.[hover] > state.turn ? "sis perdesi" : "", strength && terrain !== "b" ? `dayanıklılık ${strength}/${window.Field.STRENGTH[terrain]}` : "",
+    ].filter(Boolean);
+    const walker = selected !== null ? E.unitById(state, selected) : null;
+    const cost = walker ? E.moveCost(walker, hover) : null;
+    box.innerHTML = `<b>${E.TERRAIN[terrain].name}</b>${marks.length ? `, ${marks.join(", ")}` : ""}${walker ? `. ${cost >= 99 ? "Girilmez" : `Bedel <i>${cost}</i>, savunma <i>%${E.defense(walker, hover)}</i>`}` : ""}`;
   }
 
   function drawUnitPanel() {
     const hovered = hover !== null ? visibleUnitAt(hover) : null;
     const unit = hovered || (selected !== null ? E.unitById(state, selected) : null);
-    const terrain = hover !== null ? E.MAP[hover] : null;
-    const statue = hover !== null && !hovered ? E.statueAt(state, hover) : null;
-    const strength = terrain && hover !== null ? window.Field.strengthOf(state, hover) : 0;
-    const marks = hover === null ? "" : `${state.fires?.[hover] ? ' · <span class="eksi">yanıyor</span>' : ""}${state.mists?.[hover] > state.turn ? " · sis perdesi" : ""}${strength && terrain !== "b" ? ` · dayanıklılık ${strength}/${window.Field.STRENGTH[terrain]}` : ""}`;
-    if (terrain && !watching() && !E.isKnown(state, viewer(), hover)) $("arazi").textContent = "Keşfedilmemiş";
-    else if (statue) $("arazi").textContent = `Heykel: ${statue.name} (${typeOf(statue).name}). Yanına şifacı (+8) gelirse çözülür.`;
-    else if (terrain) {
-      const owner = state.villages[hover];
-      const extra = state.chests[hover] ? " · yadigâr sandığı" : owner === undefined ? "" : owner < 0 ? " · sahipsiz" : ` · ${sideOf(owner).name}`;
-      const walker = selected !== null ? E.unitById(state, selected) : null;
-      const cost = walker ? E.moveCost(walker, hover) : null;
-      $("arazi").innerHTML = `<b>${E.TERRAIN[terrain].name}</b>${extra}${marks}${walker ? ` · bedel <i>${cost >= 99 ? "girilmez" : cost}</i>, savunma <i>%${E.defense(walker, hover)}</i>` : ""}`;
-    } else {
-      $("arazi").textContent = "\u00a0";
-    }
+    drawGround();
     if (!unit) {
-      $("birim").innerHTML = `<p class="bos">${isHumanTurn() ? "Birimlerinden birine tıkla ya da imleci bir birimin üstüne getir." : state.sides.length > 2 || Net.active ? `${sideOf(state.side).name} oynuyor…` : "Rakip oynuyor…"}</p>`;
+      $("birim").innerHTML = "";
+      placeLog();
       return;
     }
     const type = typeOf(unit);
@@ -908,7 +952,7 @@
     const tone = ratio > 0.6 ? "#5fb84a" : ratio > 0.33 ? "#dda630" : "#dd4a34";
     const badge = (text, kind = "") => `<span class="rozet ${kind}">${text}</span>`;
     const status = [
-      unit.leader ? badge("önder") : "", unit.goal !== undefined ? badge("yolda") : "", tod ? badge(`saat ${signed(tod)}%`, tod > 0 ? "arti" : "eksi") : "", unit.poisoned ? badge("zehirli", "eksi") : "", unit.slowed ? badge("yavaşlamış", "eksi") : "",
+      unit.leader ? badge("önder") : "", unit.goal !== undefined ? badge("yolda") : "", tod ? badge(`saat ${signed(tod)}%`, tod > 0 ? "arti" : "eksi") : "", unit.brace ? badge("savunmada", "arti") : "", unit.poisoned ? badge("zehirli", "eksi") : "", unit.slowed ? badge("yavaşlamış", "eksi") : "",
       unit.fury ? badge("coşkulu", "arti") : "", unit.ward ? badge("taş deri", "arti") : "", unit.vow ? badge("yeminli", "arti") : "", unit.asleep ? badge("uyuyor", "eksi") : "", unit.aloft ? badge("havada", "arti") : "", unit.flag !== undefined ? badge("bayrak taşıyor", "arti") : "",
       state.fires?.[unit.hex] ? badge("ateşin içinde", "eksi") : "", unit.boss ? badge(`${unit.boss.phase}. evre`, "eksi") : "",
     ].join("");
@@ -916,18 +960,35 @@
     const relic = unit.relic ? E.RELICS[unit.relic] : null;
     const abilities = E.abilitiesOf(unit);
     const gear = window.Hero.gearOf(unit);
+    const { HONORS, titleOf } = window.Nizam;
+    const row = (name, value) => (value ? `<div class="satir"><em>${name}</em> ${value}</div>` : "");
+    const hints = (keys, book, label, hint) => keys.map((key) => `<span class="etiket" title="${hint(book[key])}">${label(book[key])}</span>`).join(", ");
+    const pending = unit.due && unit.side === state.side && canAct();
     $("birim").innerHTML = `
-      <div class="kunye" style="--renk:${sideOf(unit.side).color}"><img src="${V.portrait(unit.type, unit.side)}" alt=""><div><h3>${unit.name}</h3><p>${type.name}, ${unit.level}. seviye</p><p>${E.RACES[type.race].name}, ${lower(E.ALIGN[type.align].name)}</p><div class="durumlar">${status}</div></div></div>
+      <div class="bust" style="--renk:${sideOf(unit.side).color}"><img src="${V.portrait(unit.type, unit.side, true)}" alt=""></div>
+      <div class="kunye"><i class="kademe" title="Seviye">${unit.level}</i><h3>${unit.name}</h3>${titleOf(unit) ? `<span class="unvan" title="${unit.kills} düşman devirdi">${titleOf(unit)}</span>` : ""}</div>
+      <div class="soy"><b>${type.name}</b>, ${lower(E.ALIGN[type.align].name)}</div>
+      <div class="durumlar">${status}</div>
       <div class="olcu"><span>Can</span><div class="cubuk" style="--r:${tone}"><div style="width:${ratio * 100}%"></div></div><b>${unit.hp}/${unit.maxHp}</b></div>
-      <div class="olcu"><span>Tecrübe</span><div class="cubuk" style="--r:#4a9ae8"><div style="width:${Math.min(100, unit.xp / unit.xpMax * 100)}%"></div></div><b>${unit.xp}/${unit.xpMax}</b></div>
-      <div class="nitelik"><span><em>Hareket</em> <b>${unit.moves}/${unit.mp}</b></span><span title="${E.TERRAIN[E.MAP[unit.hex]].name}"><em>Savunma</em> <b>%${E.defense(unit, unit.hex)}</b></span></div>
-      ${unit.attacks.map((a) => `<div class="silah">${Icon.svg(a.range === "melee" ? "kilic" : "yay")}<b>${a.dmg}×${a.num}</b><span>${a.name}</span><small>${E.DAMAGE[a.type]}${a.specials.length ? " · " : ""}${a.specials.map((s) => `<span class="etiket" title="${E.SPECIALS[s][1]}">${E.SPECIALS[s][0]}</span>`).join(", ")}</small></div>`).join("")}
-      ${relic ? `<div class="satir"><em>Yadigâr</em> ${relic.name}: ${relic.note}</div>` : ""}
-      ${gear ? `<div class="satir"><em>Kuşam</em> ${gear}</div>` : ""}
-      ${abilities.length ? `<div class="satir"><em>Yetenek</em> ${abilities.map((a) => `<span class="etiket" title="${E.ABILITIES[a][1]}">${E.ABILITIES[a][0]}</span>`).join(", ")}</div>` : ""}
-      ${unit.traits.length ? `<div class="satir"><em>Huy</em> ${unit.traits.map((t) => `<span class="etiket" title="${E.TRAITS[t].note}">${E.TRAITS[t].name}</span>`).join(", ")}</div>` : ""}
-      ${resist ? `<div class="satir"><em>Direnç</em> ${resist}</div>` : ""}
-      ${E.hasAbility(unit, "carrier") ? `<div class="satir"><em>Ambar</em> ${(unit.cargo || []).map((u) => u.name).join(", ") || "boş"} (${(unit.cargo || []).length}/${window.Field.HOLD})</div>` : ""}`;
+      <div class="olcu ince" title="Tecrübe"><span>Tecrübe</span><div class="cubuk" style="--r:#b48cf0"><div style="width:${Math.min(100, unit.xp / unit.xpMax * 100)}%"></div></div><b>${unit.xp}/${unit.xpMax}</b></div>
+      <div class="nitelik"><span><em>Hareket</em> <b>${unit.moves}/${unit.mp}</b></span><span title="${E.TERRAIN[E.MAP[unit.hex]].name}"><em>Savunma</em> <b>%${E.defense(unit, unit.hex)}</b></span>${unit.kills ? `<span><em>Devirdiği</em> <b>${unit.kills}</b></span>` : ""}</div>
+      <div class="silahlar">${unit.attacks.map((a) => `<div class="silah">${Icon.svg(a.range === "melee" ? "kilic" : "yay")}<b>${a.dmg}×${a.num}</b><span>${a.name}</span><small>${E.DAMAGE[a.type]}${a.specials.length ? ", " : ""}${hints(a.specials, E.SPECIALS, (s) => lower(s[0]), (s) => s[1])}</small></div>`).join("")}</div>
+      ${row("Nişan", hints(unit.honors || [], HONORS, (h) => h.name, (h) => h.note))}
+      ${row("Yetenek", hints(abilities, E.ABILITIES, (a) => a[0], (a) => a[1]))}
+      ${row("Huy", hints(unit.traits, E.TRAITS, (t) => t.name, (t) => t.note))}
+      ${row("Yadigâr", relic ? `${relic.name}: ${relic.note}` : "")}
+      ${row("Kuşam", gear)}
+      ${row("Direnç", resist)}
+      ${E.hasAbility(unit, "carrier") ? row("Ambar", `${(unit.cargo || []).map((u) => u.name).join(", ") || "boş"} (${(unit.cargo || []).length}/${window.Field.HOLD})`) : ""}
+      ${pending ? `<div class="nisan"><p>${unit.kills} düşman devirdi. Bir nişan seç:</p>${unit.due.map((id) => `<button data-nisan="${id}"><b>${HONORS[id].name}</b><small>${HONORS[id].note}</small></button>`).join("")}</div>` : ""}`;
+    if (pending) {
+      on("[data-nisan]", (button) => act({ type: "honor", id: unit.id, pick: button.dataset.nisan }));
+    }
+    placeLog();
+  }
+  /** Günlük satırları künyenin boyuna göre yukarı çıkar. */
+  function placeLog() {
+    document.documentElement.style.setProperty("--kart", `${$("kart").offsetHeight}px`);
   }
 
   const adjacentEnemy = (unit) => E.near(unit.hex).some((h) => {
@@ -935,34 +996,68 @@
     return other && E.hostile(state, other.side, unit.side);
   });
   function idleUnits() {
-    return state.units.filter((u) => u.side === state.side && !onWatch.has(u.id) && ((u.moves > 0 && u.resting) || (u.attacksLeft > 0 && adjacentEnemy(u))));
+    return state.units.filter((u) => u.side === state.side && !onWatch.has(u.id) && !u.brace && ((u.moves > 0 && u.resting) || (u.attacksLeft > 0 && adjacentEnemy(u))));
+  }
+  const canBrace = (unit) => Boolean(unit) && unit.side === state.side && unit.attacksLeft > 0 && !unit.brace && !unit.asleep;
+  /** Seçili birim kalkanını kaldırır, sıradaki bekleyen seçilir. */
+  async function braceUnit() {
+    const unit = selected !== null ? E.unitById(state, selected) : null;
+    if (!canAct() || !canBrace(unit)) return;
+    await act({ type: "brace", id: unit.id });
+    if (canAct() && idleUnits().length) nextUnit();
+  }
+
+  /** Petekteki düğmeler: simge, kısa ad, ipucunda uzun ad, açıklama ve tuş. */
+  const deck = {};
+  function putButton(name, { icon, label, title, hint = "", key = "", count = "", off = false, hidden = false, lit = false }) {
+    const button = $(name);
+    button.hidden = hidden;
+    button.disabled = off;
+    button.classList.toggle("secili", lit);
+    button.innerHTML = `${Icon.svg(icon)}<span>${label}</span>${count === "" ? "" : `<em>${count}</em>`}`;
+    button.setAttribute("aria-label", title);
+    deck[name] = `<b>${title}</b>${key ? kbd(key) : ""}${hint ? `<br>${hint}` : ""}`;
+    if ($("dugme-ad").dataset.kim === name) $("dugme-ad").innerHTML = deck[name];
+  }
+  function bindDeck() {
+    $("dugmeler").insertAdjacentHTML("beforeend", '<div id="dugme-ad"></div>');
+    const tip = $("dugme-ad");
+    for (const button of document.querySelectorAll("#dugmeler .alti")) {
+      button.addEventListener("pointerenter", () => {
+        tip.dataset.kim = button.id;
+        tip.innerHTML = deck[button.id] || "";
+        tip.classList.add("acik");
+      });
+      button.addEventListener("pointerleave", () => tip.classList.remove("acik"));
+    }
   }
 
   function drawButtons() {
     if (!state) return;
     const active = canAct();
     const waiting = isHumanTurn() ? idleUnits().length : 0;
-    $("d-asker").disabled = !active;
-    // Zindanda ve Son Kalan'da asker toplanmaz.
-    $("d-asker").hidden = state.sides[viewer()].recruits?.length === 0 && !state.veterans.length;
-    // Odada hamle herkese gitmiştir, geri alınamaz.
-    $("d-geri").hidden = Net.active && !plan;
-    $("d-geri").disabled = !active || !(plan ? plan.steps.length : undoStack.length);
-    $("d-sonraki").disabled = !active || !waiting;
-    $("d-bitir").disabled = !active;
-    $("d-bitir").innerHTML = `<span>Turu Bitir</span>${active && waiting ? `<small>${waiting} asker bekliyor</small>` : ""}`;
     const { power, wait, ready } = E.powerInfo(state, viewer());
-    $("d-guc").hidden = !state.powers;
-    $("d-guc").disabled = !active || !ready;
-    $("d-guc").innerHTML = `<span>${power.name}${wait > 0 ? ` (${wait} tur)` : ""}</span>`;
-    $("d-guc").title = `${power.note} (${keyName(keyOf("power"))})`;
     const book = state.sides[viewer()];
-    $("d-buyu").hidden = !book.spells?.length;
-    $("d-buyu").disabled = !active || Boolean(plan);
-    $("d-buyu").textContent = `Büyü Kitabı (${book.mana ?? 0} güç)`;
-    $("d-plan").disabled = !plan && !active;
-    $("d-plan").classList.toggle("secili", Boolean(plan));
-    $("d-plan").textContent = plan ? "Bırak" : "Planla";
+    const unit = selected !== null ? E.unitById(state, selected) : null;
+    putButton("d-guc", { icon: "guc", label: "Güç", title: power.name, hint: power.note, key: "power", count: wait > 0 ? wait : "", off: !active || !ready, hidden: !state.powers });
+    putButton("d-buyu", { icon: "kitap", label: "Büyü", title: "Büyü Kitabı", hint: `${book.mana ?? 0} büyü gücün var.`, count: book.mana ?? 0, off: !active || Boolean(plan), hidden: !book.spells?.length });
+    // Zindanda ve Son Kalan'da asker toplanmaz.
+    putButton("d-asker", { icon: "asker", label: "Asker", title: "Asker topla", key: "recruit", off: !active, hidden: book.recruits?.length === 0 && !state.veterans.length });
+    putButton("d-savun", { icon: "kalkan", label: "Savun", title: "Savunmaya geç", hint: "Seçili birim bu tur saldırmaz; sıradaki turuna kadar %20 az hasar alır, hücum ona iki kat vurmaz.", key: "brace", off: !active || !canBrace(unit) });
+    putButton("d-sonraki", { icon: "sonraki", label: "Sıradaki", title: "Sıradaki birim", key: "next", count: waiting || "", off: !active || !waiting });
+    // Odada hamle herkese gitmiştir, geri alınamaz.
+    putButton("d-geri", { icon: "geri", label: "Geri al", title: "Son hamleyi geri al", key: "undo", off: !active || !(plan ? plan.steps.length : undoStack.length), hidden: Net.active && !plan });
+    putButton("d-plan", { icon: "plan", label: plan ? "Bırak" : "Planla", title: plan ? "Planı bırak" : "Planlama modu", hint: "Hamleleri önce kâğıt üstünde dene, sonra birden uygula.", key: "plan", off: !plan && !active, lit: Boolean(plan) });
+    putButton("d-tehdit", { icon: "goz", label: "Tehdit", title: "Tehdit görünümü", hint: "Düşmanın sıradaki turda vurabileceği yerler.", key: "threat", lit: threatOn });
+    const shown = [...document.querySelectorAll("#dugmeler .alti")].filter((button) => !button.hidden);
+    shown.forEach((button, i) => {
+      button.style.setProperty("--i", i);
+      button.style.setProperty("--a", i % 2);
+    });
+    $("dugmeler").style.setProperty("--kac", shown.length);
+    $("d-bitir").disabled = !active;
+    $("d-bitir").title = keyName(keyOf("end"));
+    $("d-bitir").innerHTML = `${Icon.svg(isHumanTurn() ? "tik" : "tur")}<span>${isHumanTurn() ? "Turu Bitir" : "Bekle"}</span>${active && waiting ? `<small>${waiting} bekliyor</small>` : ""}`;
     $("plan").hidden = !plan;
     if (plan) $("plan-yazi").textContent = plan.steps.length ? `${plan.steps.length} hamle sırada` : "Birimlerini oynat, hamleler sıraya girer.";
   }
@@ -1350,6 +1445,9 @@
       const own = unit.side === state.side && active;
       if (unit.id !== selected) rows.push({ label: own ? "Seç" : "Nereye Yetişir?", run: () => select(unit.id) });
       if (own && unit.goal !== undefined) rows.push({ label: "Yolculuğu Bırak", run: () => { delete unit.goal; refresh(); } });
+      if (own && !plan && canBrace(unit)) rows.push({ label: "Savunmaya Geç", key: key("brace"), run: () => act({ type: "brace", id: unit.id }) });
+      if (own && !plan && unit.due) for (const id of unit.due) rows.push({ label: `Nişan: ${window.Nizam.HONORS[id].name} (${window.Nizam.HONORS[id].note})`, run: () => act({ type: "honor", id: unit.id, pick: id }) });
+      if (own && !plan && state.villages[unit.hex] === state.side && !window.Nizam.buildAt(state, unit.hex)) rows.push({ label: "Köye Yapı Kur…", run: () => buildWindow(unit.hex) });
       if (own && !unit.leader && (unit.moves > 0 || unit.attacksLeft > 0)) {
         rows.push(onWatch.has(unit.id) ? { label: "Nöbetten Al", run: () => { onWatch.delete(unit.id); refresh(); } } : { label: "Bu Tur Nöbette Kalsın", run: () => { onWatch.add(unit.id); select(null); } });
       }
@@ -1384,6 +1482,21 @@
     if (!replay) rows.push({ label: "Turu Bitir", key: key("end"), off: !active || Boolean(plan), run: endTurn });
     const terrain = hex === null || !known ? null : E.TERRAIN[E.MAP[hex]].name;
     window.ContextMenu.open(x, y, unit ? unit.name : terrain || "Savaş Alanı", unit ? `${typeOf(unit).name}, ${unit.hp}/${unit.maxHp} can` : terrain && mover ? `${mover.name} için savunma %${E.defense(mover, hex)}` : "", rows);
+  }
+  /** Köye kurulacak yapıyı seçtirir. */
+  function buildWindow(hex) {
+    const { BUILDS } = window.Nizam;
+    const { gold } = state.sides[state.side];
+    openWindow(`<h2>Köye Yapı Kur</h2><p>Kasanda <b>${gold}</b> altın var. Her köye tek yapı kurulur; köyü alan yapısını da alır.</p>
+      <div class="yapilar">${Object.entries(BUILDS).map(([id, plan]) => `<button data-yapi="${id}" ${gold < plan.cost ? "disabled" : ""}>${Icon.svg(plan.icon)}<b>${plan.name}</b><span>${plan.note}</span><em>${plan.cost} altın</em></button>`).join("")}</div>
+      <div class="eylemler"><button id="y-vazgec">Vazgeç</button></div>`);
+    on("[data-yapi]", (button) => {
+      closeWindow();
+      undoStack = [];
+      act({ type: "build", hex, what: button.dataset.yapi });
+    });
+    on("#y-vazgec", closeWindow);
+    onEscape = closeWindow;
   }
   /** Büyü kitabı: seçilen büyü hedefini bekler. */
   function spellWindow() {
@@ -1606,6 +1719,9 @@
           const spell = E.SPELLS[event.relic.slice(5)];
           V.floatText(event.id, spell.name, "level");
           note(`${actor.name} bir büyü yaprağı buldu: ${spell.name} (${spell.note})`);
+        } else if (event.relic === "yildiz") {
+          V.floatText(event.id, "+10 altın, +6 tecrübe", "level");
+          note(`${actor.name} yıldız tozu topladı: 10 altın ve 6 tecrübe.`);
         } else if (event.relic === "gold") {
           V.floatText(event.id, "+30 altın", "level");
           note(`${actor.name} sandıkta 30 altın buldu.`);
@@ -1695,6 +1811,48 @@
         if (event.dead !== null) note(`${event.loser.name} ${event.petrified ? "taşa döndü" : "öldü"} (${E.TYPES[event.loser.type].name}).`);
         if (event.fed) V.floatText(event.fed, "+1 en çok can", "heal", 250);
         break;
+      case "brace":
+        V.playBrace(event);
+        break;
+      case "honor": {
+        const honor = window.Nizam.HONORS[event.honor];
+        await V.playHonor(event, honor);
+        if (actor && canSee(actor)) note(`${actor.name} artık ${event.title}: ${honor.name} (${honor.note}).`);
+        break;
+      }
+      case "due":
+        if (actor?.side === viewer() && state.sides[actor.side].controller === "human") {
+          V.floatText(event.id, "Yiğitlik nişanı!", "level", 300);
+          note(`${actor.name} ${actor.kills} düşman devirdi, nişan bekliyor.`);
+        }
+        break;
+      case "blood":
+        V.playBlood(event);
+        break;
+      case "volley":
+        await V.playVolley(event);
+        break;
+      case "build":
+        await V.playBuild(event);
+        if (V.isOnScreen(event.hex)) note(`${sideOf(event.side).name}: köye ${lower(window.Nizam.BUILDS[event.what].name)} kuruldu.`);
+        break;
+      case "foretell": {
+        const omen = window.Nizam.OMENS[event.omen];
+        window.Sound.play("omen", { gain: 0.5 });
+        note(`Gökte bir işaret: ${event.from - state.turn < 1 ? "bu tur" : `${event.from - state.turn} tur sonra`} ${omen.name}. ${omen.note}`);
+        break;
+      }
+      case "omen": {
+        const omen = window.Nizam.OMENS[event.omen];
+        V.setOmen(event.omen);
+        window.Sound.play(`omen-${event.omen}`);
+        banner(omen.name, omen.note);
+        await V.wait(1100);
+        break;
+      }
+      case "stars":
+        await V.playStars(event);
+        break;
       case "arrive":
         syncView();
         for (const unitId of event.ids) {
@@ -1768,6 +1926,7 @@
           note(`Hava değişti: ${E.WEATHER[event.weather].name}${E.WEATHER[event.weather].note ? ` (${E.WEATHER[event.weather].note})` : ""}.`);
         }
         V.setTod(E.TOD.indexOf(E.todAt(event.turn)));
+        if (!window.Nizam.omenAt(state)) V.setOmen(null);
         if (event.newDay) V.coolFires();
         if (!replay && (state.fog || state.shroud) && state.sides[event.side].controller === "human" && state.sides.filter((s) => s.controller === "human").length > 1) await handOver(event.side);
         syncView();
@@ -2605,7 +2764,7 @@
       }
       const action = Object.keys(KEYS).find((name) => keyOf(name) === key);
       const work = {
-        next: nextUnit, undo, recruit: () => recruitWindow(), power: usePower, threat: toggleThreat, plan: togglePlan, end: endTurn, chat: () => window.Room.chatLine(),
+        next: nextUnit, undo, brace: braceUnit, recruit: () => recruitWindow(), power: usePower, threat: toggleThreat, plan: togglePlan, end: endTurn, chat: () => window.Room.chatLine(),
         stats: () => window.Stats.window(closeWindow), leader: () => V.focus((E.leaderOf(state, viewer()) || state.units[0]).hex),
         grid: () => {
           V.showGrid = !V.showGrid;
@@ -2659,6 +2818,8 @@
     });
     const whenClear = (handler) => () => { if (!windowOpen()) handler(); };
     bind("d-asker", () => recruitWindow());
+    bindDeck();
+    bind("d-savun", braceUnit);
     bind("d-geri", undo);
     bind("d-guc", usePower);
     bind("d-buyu", spellWindow);

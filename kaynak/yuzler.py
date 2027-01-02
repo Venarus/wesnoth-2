@@ -2,7 +2,7 @@
 CURRENT = ""
 
 SKIN_TONES = {"skin_pale": "#cf9f84", "skin_ruddy": "#bd7b60", "skin_tan": "#b37e58", "skin_olive": "#a87a52", "skin_brown": "#84573a", "skin_ebony": "#553624",
-              "elf_pale": "#d6ac90", "elf_gold": "#cf9f76", "elf_dusk": "#a98468", "orc_moss": "#5b6a37", "orc_ash": "#66705a", "orc_brown": "#6d5a38", "orc_black": "#3c4634", "orc_sick": "#7f8747",
+              "elf_pale": "#d6ac90", "elf_gold": "#cf9f76", "elf_dusk": "#a98468", "orc_moss": "#556037", "orc_ash": "#66705a", "orc_brown": "#6d5a38", "orc_black": "#3c4634", "orc_sick": "#6c7040",
               "dead_blue": "#76848a", "dead_green": "#7c8a64", "dead_grey": "#8d887c", "lich": "#a7a48c"}
 for _name, _hex in SKIN_TONES.items():
     if _name not in MATS:

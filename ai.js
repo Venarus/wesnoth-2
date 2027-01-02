@@ -91,11 +91,11 @@
   /** Ortalaması ve saçılması bilinen hasarın bu cana yetme olasılığı. */
   const lethal = (mean, spread, hp) => (mean <= 0 ? 0 : below((mean - hp + 0.5) / Math.sqrt(spread + 1)));
 
-  function moodAt(unit, turn) {
-    const bonus = E.todAt(turn).bonus;
+  function moodAt(state, unit, turn) {
+    const bonus = window.Nizam.light(state, turn);
     const align = TYPES[unit.type].align;
     const value = align === "lawful" ? bonus : align === "chaotic" ? -bonus : align === "liminal" && bonus === 0 ? 25 : 0;
-    return hasTrait(unit, "fearless") ? Math.max(0, value) : value;
+    return hasTrait(unit, "fearless") || unit.honors?.includes("gece") ? Math.max(0, value) : value;
   }
 
   /** Bir birimin başka birine tek saldırıda vereceği hasarın ortalaması ve saçılması (en iyi silahla). */
@@ -105,8 +105,8 @@
     for (const weapon of me.attacks) {
       if (range && weapon.range !== range) continue;
       const specials = weapon.specials;
-      let power = Math.max(0.1, 1 + (mood + (me.fury ? 25 : 0) + (WEATHER[state.weather][weapon.type] || 0)) / 100) * (1 - E.resistance(foe, weapon.type) / 100) * (foe.ward ? 0.75 : 1);
-      if (attacking && specials.includes("charge")) power *= 2;
+      let power = Math.max(0.1, 1 + (mood + (me.fury ? 25 : 0) + (WEATHER[state.weather][weapon.type] || 0)) / 100) * (1 - E.resistance(foe, weapon.type) / 100) * (foe.ward ? 0.75 : 1) * (foe.brace ? 0.8 : 1);
+      if (attacking && specials.includes("charge") && !foe.brace) power *= 2;
       if (attacking && specials.includes("backstab")) power *= 1.5;
       if (me.slowed) power /= 2;
       let chance = cover;
@@ -150,7 +150,7 @@
     view.stand = new Set();
     const body = mine.concat(friends.filter((u) => u.side !== side));
     for (const foe of foes) {
-      const mood = moodAt(foe, turnOf(foe));
+      const mood = moodAt(state, foe, turnOf(foe));
       const seen = new Set();
       const free = foe.type === "caravan" ? new Map() : range(state, foe, foe.mp, null);
       for (const [hex, info] of free) {
@@ -173,12 +173,12 @@
   /** Savaşın hedefi, güç oranı ve saat: ne kadar yüklenmeli, ne zaman beklemeli? */
   function readIntent(view) {
     const { state, side, foes, friends, goal, level } = view;
-    const strength = (list, turn) => list.reduce((sum, u) => sum + (u.type === "caravan" ? 0 : TYPES[u.type].cost * (0.35 + 0.65 * u.hp / u.maxHp) * (1 + moodAt(u, turn) * view.T.dusk)), 0);
+    const strength = (list, turn) => list.reduce((sum, u) => sum + (u.type === "caravan" ? 0 : TYPES[u.type].cost * (0.35 + 0.65 * u.hp / u.maxHp) * (1 + moodAt(view.state, u, turn) * view.T.dusk)), 0);
     const ratio = (strength(friends, state.turn) + 12) / (strength(foes, state.turn + 1) + 12);
     const age = state.turn - state.firstTurn;
     // Kendi saatinde yüklenir, ters saatte çekilir.
     const army = friends.filter((u) => u.type !== "caravan");
-    const hour = army.reduce((sum, u) => sum + moodAt(u, state.turn), 0) / Math.max(1, army.length) / 25;
+    const hour = army.reduce((sum, u) => sum + moodAt(state, u, state.turn), 0) / Math.max(1, army.length) / 25;
     let nerve = view.T.start + hour * view.T.night + view.T.swing * Math.log2(ratio) + level.nerve + Math.min(0.35, Math.max(0, age - 9) * 0.025);
     const helping = !hostile(state, side, 0) && side !== 0;
     if (state.campaign !== null || goal.type !== "leader") {
@@ -211,7 +211,7 @@
     let hit = view.blows.get(key);
     if (!hit) {
       hit = blow(view.state, foe, unit, hex, mood);
-      const back = blow(view.state, unit, foe, foe.hex, moodAt(unit, view.state.turn + 1), false, hit.range);
+      const back = blow(view.state, unit, foe, foe.hex, moodAt(view.state, unit, view.state.turn + 1), false, hit.range);
       view.blows.set(key, hit = { ...hit, back: Math.min(1, back.mean / Math.max(1, foe.hp)) * 0.5 * worthOf(foe) });
     }
     return hit;
@@ -741,7 +741,7 @@
   function action(state) {
     const view = survey(state);
     if (!view.enemyLeader) return { type: "end" };
-    const first = chooseRecruit(view) || chooseShip(view) || choosePower(view);
+    const first = window.Nizam.chooseHonor(state) || chooseRecruit(view) || chooseShip(view) || choosePower(view) || window.Nizam.chooseBuild(view);
     if (first) return first;
     assignGoals(view);
     const shot = chooseSpell(view) || chooseShot(view);
@@ -778,7 +778,7 @@
       const stand = stands.get(unit.id);
       if (stand && stand.hex !== unit.hex) return { type: "move", id: unit.id, hex: stand.hex };
     }
-    return { type: "end" };
+    return window.Nizam.chooseBrace(view) || { type: "end" };
   }
 
   window.AI = { action, LEVELS, T, MOODS, survey };

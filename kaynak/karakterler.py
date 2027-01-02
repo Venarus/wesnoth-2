@@ -708,7 +708,7 @@ def wings(f, size=1.0, bone_mat="drake", skin="membrane", parent="chest", root=N
         a, b = "wing" + side, "wing" + side + "2"
         f.hard(tube([r0, (r0 + e) / 2 + [0, 0, .02 * s], e], np.array([.050, .046, .034]) * s, 8), bone_mat, a)
         f.hard(tube([e, (e + w) / 2, w], np.array([.036, .030, .026]) * s, 8), bone_mat, a)
-        split = lambda v, w=w: (lambda q: {a: 1 - q, b: q})(np.clip((np.abs(v[:, 0]) - abs(w[0]) * .82) / (.22 * s), 0, 1))
+        split = lambda v, w=w, a=a, b=b: (lambda q: {a: 1 - q, b: q})(np.clip((np.abs(v[:, 0]) - abs(w[0]) * .82) / (.22 * s), 0, 1))
         if feathers:
             rnd, quills = random.Random(3), []
             line = [r0, e, w, p(.98, .24, .62)]

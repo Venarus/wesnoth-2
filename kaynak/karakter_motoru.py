@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 MATS = {
     "Team": ("#b3aea4", 0, .88, 0, 1, 13), "TeamPlain": ("#a8a39a", 0, .9, 0, 1, 1), "TeamDark": ("#6b675f", 0, .9, 0, 1, 1), "TeamMetal": ("#c9c4bb", .6, .42, 0, 1, 4), "skin": ("#c4906e", 0, .55, 0, 0, 5),
     "skin_dark": ("#8a5a3c", 0, .55, 0, 0, 5), "elfskin": ("#e0b592", 0, .5, 0, 0, 5), "orcskin": ("#5a6638", 0, .58, 0, 0, 5), "orcdark": ("#4a5238", 0, .6, 0, 0, 5), "fairskin": ("#d9ae90", 0, .5, 0, 0, 5),
-    "goblinskin": ("#7f8c3c", 0, .55, 0, 0, 5), "trollskin": ("#56685a", 0, .75, 0, 0, 9), "deadskin": ("#7e8a6c", 0, .7, 0, 0, 5),
+    "goblinskin": ("#68713a", 0, .55, 0, 0, 5), "trollskin": ("#56685a", 0, .75, 0, 0, 9), "deadskin": ("#7e8a6c", 0, .7, 0, 0, 5),
     "ghoulskin": ("#8b7d74", 0, .7, 0, 0, 5), "merskin": ("#4b8d87", 0, .35, 0, 0, 5), "nagaskin": ("#6d8f4a", 0, .4, 0, 0, 7),
     "nagabelly": ("#c9bd84", 0, .45, 0, 0, 7), "nagablue": ("#3f7f86", 0, .4, 0, 0, 7), "nagasand": ("#a08446", 0, .4, 0, 0, 7), "nagadark": ("#4a5a63", 0, .4, 0, 0, 7),
     "stone": ("#7d7870", 0, .9, 0, 0, 9), "leaf3": ("#b8742a", 0, .85, 0, 0, 10), "leaf4": ("#8f3f1d", 0, .85, 0, 0, 10), "lip": ("#a5604d", 0, .45, 0, 0, 5), "eyewhite": ("#ded6c8", 0, .15, 0, 0, 0),
@@ -612,13 +612,15 @@ class Fig:
         mottled = np.where(mats == MAT_ID["eyewhite"], 1, mottled)
         warm = np.array([1, .93, .88])
         shade = ao[:, None] ** (1.05 / warm)
+        # "base" golgesiz boyadir: atolye.py onu Blender'da pisirilen gercek isikla carpar.
+        base = np.where(glowing, rgb, np.clip(rgb * (mottled * edge)[:, None], 0, 1))
         rgb = np.where(glowing, rgb, np.clip(rgb * shade * (mottled * edge)[:, None], 0, 1))
         if table.shape[1] < 4:
             table = np.column_stack([table, np.zeros((len(table), 4 - table.shape[1]))])
         order = np.argsort(-table, 1)[:, :4]
         weights = np.take_along_axis(table, order, 1)
         weights /= weights.sum(1, keepdims=True)
-        return {"v": v, "n": unit(n), "f": f, "rgb": rgb, "fx": MAT_FX[mats], "detail": MAT_DETAIL[mats], "bone": order, "weight": weights, "part": np.repeat(np.arange(len(chunks)), [len(c[0]) for c in chunks]).astype(float)}
+        return {"v": v, "n": unit(n), "f": f, "rgb": rgb, "base": base, "fx": MAT_FX[mats], "detail": MAT_DETAIL[mats], "bone": order, "weight": weights, "part": np.repeat(np.arange(len(chunks)), [len(c[0]) for c in chunks]).astype(float)}
 
 
 def nearest(source, target):
@@ -723,7 +725,7 @@ def lower_detail(mesh, share):
     cross = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     for i in range(3):
         np.add.at(n, f[:, i], cross)
-    return {"v": v, "n": unit(n), "f": f, "part": label, **{k: mesh[k][match] for k in ("rgb", "fx", "detail", "bone", "weight")}}
+    return {"v": v, "n": unit(n), "f": f, "part": label, **{k: mesh[k][match] for k in ("rgb", "base", "fx", "detail", "bone", "weight") if k in mesh}}
 
 
 def split_parts(mesh, chosen):
@@ -738,6 +740,8 @@ def split_parts(mesh, chosen):
 
 
 def join(a, b):
+    # Yapraklar ve baslar dogrudan boyanir; golgesiz rengi olmayan parcanin kendi rengi onun yerine gecer.
+    a, b = (m if "base" in m else {**m, "base": m["rgb"]} for m in (a, b))
     return {**{k: np.concatenate([a[k], b[k]]) for k in a if k != "f"}, "f": np.concatenate([a["f"], b["f"] + len(a["v"])])}
 
 
